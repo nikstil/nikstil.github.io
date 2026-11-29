@@ -1,0 +1,1557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>one button: LAST CHANNEL, DO NOT MOVE, THE OTHER HAND</title>
+<!-- one file: the prototypes, the test page and (with ?controls) the live variables window. made from the prototypes folder by build-onebutton.mjs -->
+<style data-page="test">
+/* just a test sheet, nobody but me sees this page */
+:root { color-scheme: light; --ink:#151515; --red:#c9321f; --line:#151515; }
+* { box-sizing:border-box }
+body { margin:0; background:#fff; color:var(--ink); font:17px/1.45 "Times New Roman", Times, serif; }
+main { max-width:760px; margin:0 0 0 max(20px, 9vw); padding:34px 20px 90px 0 }
+h1 { font:900 46px/1 "Times New Roman", Times, serif; margin:0 0 4px; transform:scaleX(.72); transform-origin:left; letter-spacing:-.01em }
+h2 { font:400 15px/1.3 "Courier New", Courier, monospace; margin:0 0 8px; text-decoration:underline; text-underline-offset:3px }
+p { margin:0 0 8px; max-width:60ch }
+section { padding:18px 0 16px; border-top:1px solid var(--line) }
+section:nth-of-type(2) { border-top:3px double var(--line) }
+.row { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-bottom:6px }
+button,select,input { font:15px "Courier New", Courier, monospace; color:var(--ink); background:#fff; border:1px solid var(--ink); padding:5px 9px; border-radius:0; min-width:0 }
+button { cursor:pointer } button:hover { background:#f1f1f1 }
+:focus-visible { outline:3px solid #ffd800; outline-offset:1px }
+button.go { font:900 30px/1 "Times New Roman", Times, serif; padding:8px 26px 10px; border:3px solid var(--ink) }
+button:disabled { opacity:.35; cursor:default }
+.pieces { display:grid; gap:0 }
+.piece { text-align:left; border:0; padding:7px 0 7px 30px; position:relative; background:none; font:17px/1.35 "Times New Roman", Times, serif }
+.piece::before { content:""; position:absolute; left:2px; top:11px; width:13px; height:13px; border:1.5px solid var(--ink); border-radius:50% 46% 52% 48% }
+.piece[aria-pressed=true]::after { content:""; position:absolute; left:-1px; top:6px; width:22px; height:20px; background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 20'%3E%3Cpath d='M3 10 C5 12 7 15 9 17 C11 11 15 5 21 2' fill='none' stroke='%23c9321f' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") }
+.piece b { font-weight:700 } .piece span { margin-left:8px } .piece span+span { color:#666; font-style:italic }
+.opts { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px 18px; margin-bottom:8px }
+label { display:grid; gap:2px; font-size:15px }
+.meter { width:190px; height:14px; border:1px solid var(--ink) } .meter i { display:block; height:100%; width:0; background:var(--ink) }
+.ok { color:#1d6b2f } .bad { color:var(--red) } .say { border-left:4px solid #ffd800; padding-left:12px }
+kbd { font:14px "Courier New", Courier, monospace; border:1px solid var(--ink); padding:0 5px }
+#stage { position:fixed; inset:0; background:#000; z-index:10; cursor:none } #stage canvas { width:100%; height:100%; display:block; touch-action:none }
+table { border-collapse:collapse; width:100%; font:13px/1.45 "Courier New", Courier, monospace } td { padding:1px 12px 1px 0; vertical-align:top } .scroll { max-height:240px; overflow:auto; border-top:1px solid #bbb; margin-top:8px }
+[hidden] { display:none !important }
+#live { position:fixed; top:0; right:0; bottom:0; width:min(470px, 94vw); overflow:auto; background:rgba(255,255,255,.95); z-index:20; padding:12px 14px 40px; border-left:3px solid var(--ink); cursor:auto }
+#live .row { justify-content:space-between } #liveStat { font:13px "Courier New", Courier, monospace }
+#tdet summary { cursor:pointer; font:15px "Courier New", Courier, monospace }
+html:has(#stage:not([hidden])) { overflow:hidden } html:has(#stage:not([hidden])) main { visibility:hidden }
+.strip { margin:8px 0 0; cursor:crosshair; touch-action:none; user-select:none; -webkit-user-select:none } .strip svg { display:block; width:100%; height:auto; overflow:visible }
+#scaryOut, .mono { font:14px "Courier New", Courier, monospace; min-height:1.4em; margin:2px 0 10px }
+.note { display:flex; gap:8px; margin:8px 0 10px } .note input { flex:1 }
+</style>
+<style data-page="controls">
+/* the controls for me, on the laptop screen. the person only sees the other window */
+body { margin:0; background:#fff; color:#151515; font:16px/1.4 "Times New Roman", Times, serif }
+main { padding:16px 18px 60px }
+h1 { font:900 34px/1 "Times New Roman", Times, serif; margin:0 0 6px; transform:scaleX(.75); transform-origin:left }
+p { margin:0 0 8px }
+#status { font:14px "Courier New", Courier, monospace; border-left:4px solid #ffd800; padding:4px 10px; margin:8px 0 12px; min-height:1.4em }
+.row { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px }
+button { font:14px "Courier New", Courier, monospace; color:#151515; background:#fff; border:1px solid #151515; padding:4px 9px; cursor:pointer; border-radius:0 }
+button:hover { background:#f1f1f1 }
+#msg, #noteMsg { font:13px "Courier New", Courier, monospace; color:#1d6b2f }
+#note { width:100%; box-sizing:border-box; font:15px "Courier New", Courier, monospace; color:#151515; border:1px solid #151515; padding:5px 8px; border-radius:0 }
+#noteHint { font:13px "Courier New", Courier, monospace; color:#c9321f; margin:4px 0 0 }
+.box { border-top:1px solid #151515; padding:10px 0 12px }
+:focus-visible { outline:3px solid #ffd800; outline-offset:1px }
+</style>
+</head>
+<body>
+<template id="page-test">
+<main id="setup">
+  <div><h1>test setup <small style="font:400 15px 'Courier New',monospace;transform:none;display:inline-block">v5.2</small></h1><p>for me. whoever is testing only gets the screen, the headphones and the button.</p></div>
+  <section id="fileWarn" hidden><h2 class="bad">wrong way to open this</h2><p>The mic won't work like this. Close it and open <kbd>start.command</kbd>.</p></section>
+  <section><h2>which one</h2><div class="pieces" id="pieces"></div></section>
+  <section><h2>button</h2><div class="row"><span>now: <b id="btnName"></b></span><button id="learn">change</button><span id="btnTry" class="ok"></span></div><p>Click change and press the arcade button once. Press it again to check it says down / up. Mouse click on the screen works too if the button dies.</p></section>
+  <section><h2>headphones</h2><div class="row"><button data-ear="l">left</button><button data-ear="r">right</button><button data-ear="b">behind</button><label>volume<input id="vol" type="range" min="0.2" max="1" step="0.05"></label></div><p>Cable! With bluetooth they hear themselves too late.</p></section>
+  <section id="micSec"><h2>mic</h2><div class="row"><button id="micBtn">turn on</button><div class="meter" role="img" aria-label="Microphone level"><i id="lvl"></i></div><span id="micMsg"></span></div><p id="loud" class="bad" hidden>Too loud in here for this one, find a quieter room.</p></section>
+  <section><h2>this test</h2><div class="opts" id="opts"></div>
+    <div class="opts"><label>test nr<input id="testNo" placeholder="1.2" autocomplete="off"></label><label>who<input id="person" placeholder="P3" autocomplete="off"></label></div></section>
+  <section><h2>go</h2><p id="prep"></p><p class="say" id="say"></p>
+    <p>Headphones off = press <kbd>Esc</kbd> right away. It says "stopped early" after, write down who stopped.</p>
+    <div class="row"><button class="go" id="start">start</button><span id="startMsg"></span></div><p><kbd>Esc</kbd> stop, <kbd>N</kbd> skip ahead. At the end it stays on an end card, <kbd>Enter</kbd> brings you back here. No sound gets saved: the last press deletes it in front of them (it can be switched off above), and whatever is left is wiped when the run is over.</p></section>
+  <section id="liveSec"><h2>live variables</h2><p>Numbers, colours and words you can change while it runs. Here, in their own window (for a 2nd screen), or press <kbd>V</kbd> during a run. They save by themselves and every change goes into the log. * = changed.</p>
+    <div class="row"><button id="pop">open in its own window</button><button id="tcopy">copy changes</button><button id="treset">reset everything</button><span id="tmsg" class="ok"></span></div>
+    <details id="tdet"><summary>show them here</summary><div id="tunePanel" class="tune" style="margin-top:10px"></div></details></section>
+  <section id="after" hidden><h2 id="afterTitle"></h2><p id="afterSum"></p>
+    <p class="say">Turn the laptop to them: "Tap where you were most scared." Black = they held the button, yellow = my notes.</p>
+    <div id="strip" class="strip" tabindex="0" role="slider" aria-label="most scared moment, arrow keys move it" aria-valuemin="0"></div>
+    <p id="scaryOut"></p>
+    <div class="opts"><label>first thing they said<input id="o1" autocomplete="off"></label><label>word for the feeling<input id="o2" autocomplete="off"></label><label>strongest moment<input id="o3" autocomplete="off"></label><label>what their body did<input id="o4" autocomplete="off"></label><label>how scary, 0 to 10<input id="o5" inputmode="numeric" autocomplete="off"></label></div>
+    <div class="row"><button id="copy">copy for observation sheet</button><button id="dl">download log</button><button id="next">next person</button><span id="afterMsg" class="ok"></span></div>
+    <div class="note"><input id="afterNote" type="text" placeholder="add a note, then Enter" autocomplete="off"></div>
+    <div class="scroll"><table id="log"></table></div></section>
+</main>
+<div id="stage" hidden><canvas id="cv"></canvas></div>
+<div id="live" hidden><div class="row"><b>live variables</b><span id="liveStat"></span><button id="liveClose">close (V)</button></div><div class="note"><input id="liveNote" type="text" placeholder="note, then Enter (goes in the log with the time)" autocomplete="off"></div><p id="liveNoteMsg" class="mono ok"></p><div id="livePanel" class="tune"></div></div>
+</template>
+<template id="page-controls">
+<main>
+  <h1>live variables</h1>
+  <p>Changes go straight into the running prototype. * = changed from how it was. The arcade button still works while this window is in front.</p>
+  <div id="status">nothing running</div>
+  <div class="row"><button id="skip">skip ahead</button><button id="stop">stop</button><button id="next">next person</button><button id="copy">copy changes</button><button id="all">reset everything</button><span id="msg"></span></div>
+  <div class="box"><input id="note" type="text" placeholder="note, then Enter (goes in the log with the time)" autocomplete="off"><div id="noteMsg"></div><p id="noteHint" hidden></p></div>
+  <div id="panel" class="tune"></div>
+</main>
+</template>
+<script>/* engine.js */
+/* Shared engine for the one-button prototypes: button, sound, microphone, CRT screen, run control. */
+(() => {
+'use strict';
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('onebutton.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('onebutton.' + k, JSON.stringify(v)); } catch {} }
+};
+class Stop extends Error { constructor() { super('stopped'); } }
+
+/* ---------- live variables: numbers, colours and words you can change while it runs ---------- */
+class Tune {
+  constructor() {
+    this.defs = {}; this.groups = {}; this.vals = store.get('tune', {}); this.subs = new Set();
+    addEventListener('storage', e => { if (e.key !== 'onebutton.tune') return; try { this.vals = JSON.parse(e.newValue) || {}; } catch { this.vals = {}; } this._emit(null); });   // changed in the other window
+  }
+  group(id, label) { this.groups[id] = label; return this; }
+  def(group, key, d) { this.defs[key] = { key, group, type: 'num', ...d }; return this; }
+  get(key) { const v = this.vals[key]; return v === undefined || v === null || v === '' ? this.defs[key]?.value : v; }
+  set(key, v) { if (v === undefined) delete this.vals[key]; else this.vals[key] = v; store.set('tune', this.vals); this._emit(key); }
+  reset(group) { for (const k of Object.keys(this.vals)) if (!group || this.defs[k]?.group === group) delete this.vals[k]; store.set('tune', this.vals); this._emit(null); }
+  changed() { return Object.keys(this.vals).filter(k => this.defs[k]).map(k => [k, this.vals[k]]); }
+  in(group) { return Object.values(this.defs).filter(d => d.group === group); }
+  on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
+  _emit(k) { for (const f of this.subs) { try { f(k); } catch (e) { console.error(e); } } }
+}
+const tune = new Tune(), V = k => tune.get(k), fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
+tune.group('sound', 'sound (all 3)').group('screen', 'screen (all 3)');
+tune.def('sound', 'all.volume', { label: 'volume', min: 0.1, max: 1, step: 0.05, value: store.get('volume', 0.8) })
+  .def('sound', 'all.reverb', { label: 'room echo', unit: '×', min: 0, max: 2.5, step: 0.05, value: 1 })
+  .def('sound', 'all.bass', { label: 'extra bass right at your ear', unit: 'dB', min: 0, max: 12, step: 0.5, value: 7 })
+  .def('sound', 'all.sway', { label: 'voices move while they talk', unit: 'm', min: 0, max: 0.3, step: 0.01, value: 0.05 })
+  .def('screen', 'look.scan', { label: 'scanlines', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
+  .def('screen', 'look.noise', { label: 'grain', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
+  .def('screen', 'look.bloom', { label: 'glow', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
+  .def('screen', 'look.glitch', { label: 'glitch', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
+  .def('screen', 'look.wobble', { label: 'hand drawn wobble', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
+  .def('screen', 'look.bright', { label: 'brightness', unit: '×', min: 0.1, max: 1, step: 0.05, value: 1 })
+  .def('screen', 'look.dark', { label: 'dark when there are no words (1 = black)', unit: '', min: 0, max: 1, step: 0.05, value: 0 });
+/* the last press: they delete what was recorded of them (LAST CHANNEL, DO NOT MOVE) */
+tune.group('end', 'deleting it at the end');
+tune.def('end', 'del.hold', { label: 'hold this long to delete it', unit: 's', min: 1, max: 12, step: 0.5, value: 4 })
+  .def('end', 'del.wait', { label: 'no press: it deletes by itself after', unit: 's', min: 5, max: 60, step: 1, value: 25 });
+
+/* ---------- the one button ---------- */
+class OneButton {
+  constructor() {
+    this.down = false; this.tDown = 0; this.tUp = 0; this.presses = 0;
+    this.active = false; this.edge = null; this.learnCb = null; this.probe = null; this.padState = {};
+    this.map = store.get('button', { type: 'key', code: 'Space', label: 'Space bar' });
+    const typing = e => !!e.target?.closest?.('textarea, select, input:not([type=range]):not([type=color]):not([type=button])');
+    addEventListener('keydown', e => {
+      if (typing(e)) return;
+      if (this.learnCb) { e.preventDefault(); if (e.repeat) return; this._learned(e.code === 'Escape' ? null : { type: 'key', code: e.code, label: e.code === 'Space' ? 'Space bar' : 'Key ' + e.code.replace(/^Key|^Digit/, '') }); return; }
+      if (!this.active && this.map.type === 'key' && e.code === this.map.code && !e.repeat) this.probe?.(true);
+      if (!this.active || this.map.type !== 'key' || e.code !== this.map.code) return;
+      e.preventDefault(); if (!e.repeat) this._set(true);
+    });
+    addEventListener('keyup', e => { if (typing(e)) return; if (!this.active && this.map.type === 'key' && e.code === this.map.code) this.probe?.(false); if (this.active && this.map.type === 'key' && e.code === this.map.code) { e.preventDefault(); this._set(false); } });
+    /* losing focus normally lets go of the button (the key-up would get lost). when my controls window is open, the key
+       arrives there and gets sent back here, so give it a moment instead of cutting the person off */
+    addEventListener('blur', () => {
+      if (!this.down || performance.now() - (this.remoteSeen || -1e9) > 4000) return this._set(false);
+      clearTimeout(this._grace); this._grace = setTimeout(() => { if (!document.hasFocus() && performance.now() - (this.remoteAt || -1e9) > 1400) this._set(false); }, 1500);
+    });
+    const poll = () => { this._pads(); requestAnimationFrame(poll); }; poll();
+  }
+  /* the button, pressed while the controls window had focus */
+  remote(d) { this.remoteAt = performance.now(); clearTimeout(this._grace); if (this.active) this._set(d); else this.probe?.(d); }
+  attachPointer(el) {
+    el.addEventListener('pointerdown', e => { if (this.active) { e.preventDefault(); el.setPointerCapture?.(e.pointerId); this._set(true); } });
+    const up = () => { if (this.active) this._set(false); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  learn() { return new Promise(r => { this.learnCb = r; }); }
+  _learned(m) { const cb = this.learnCb; this.learnCb = null; if (m) { this.map = m; store.set('button', m); } cb(m); }
+  _pads() {
+    let pads = []; try { pads = navigator.getGamepads?.() || []; } catch {}
+    for (const p of pads) {
+      if (!p) continue;
+      p.buttons.forEach((b, i) => {
+        const key = p.index + ':' + i, was = !!this.padState[key], is = b.pressed; this.padState[key] = is;
+        if (is === was) return;
+        if (is && this.learnCb) { this._learned({ type: 'pad', index: i, label: 'Arcade button ' + (i + 1) }); return; }
+        if (this.map.type === 'pad' && this.map.index === i) { if (this.active) this._set(is); else this.probe?.(is); }
+      });
+    }
+  }
+  _set(d) {
+    if (d === this.down) return;
+    this.down = d; const t = performance.now();
+    if (d) { this.tDown = t; this.presses++; } else this.tUp = t;
+    if (this.active && this.edge) this.edge(d, t);
+  }
+  get held() { return this.down ? performance.now() - this.tDown : 0; }
+}
+
+/* ---------- sound ---------- */
+class Sound {
+  constructor() { this.ctx = null; this.live = new Set(); this.mic = null; this.level = 0; this.count = 0; this.hist = []; this.noise = 0.002; this.volume = tune.get('all.volume'); }
+  async start() {
+    if (this.ctx) { await this.ctx.resume(); return; }
+    const C = window.AudioContext || window.webkitAudioContext;
+    const ctx = this.ctx = new C({ latencyHint: 'interactive' });
+    await ctx.resume();
+    this.out = ctx.createGain(); this.out.gain.value = this.volume;
+    const lim = ctx.createDynamicsCompressor();           // keeps peaks safe for ears
+    lim.threshold.value = -9; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
+    this.out.connect(lim); lim.connect(ctx.destination); this.limiter = lim;
+    this.main = ctx.createGain(); this.main.connect(this.out);
+    this.ana = ctx.createAnalyser(); this.ana.fftSize = 1024; this._td = new Float32Array(1024); const z = ctx.createGain(); z.gain.value = 0; this.main.connect(this.ana); this.ana.connect(z); z.connect(ctx.destination);
+    const conv = (s, d, lp) => { const c = ctx.createConvolver(); c.buffer = this._ir(s, d, lp); const g = ctx.createGain(); g.gain.value = 0.9; c.connect(g); g.connect(this.main); return c; };
+    this.room = conv(0.7, 4.2, 4200); this.hall = conv(3.2, 2.6, 3000);
+    this.white = this._noise(2, 'white'); this.pink = this._noise(4, 'pink');
+    this.micIn = ctx.createGain(); this.side = ctx.createGain(); this.side.gain.value = 0; this.micIn.connect(this.side); this.side.connect(this.main);
+    this.jd = ctx.createDelay(1); this.jd.delayTime.value = 0.2; this.jg = ctx.createGain(); this.jg.gain.value = 0; this.micIn.connect(this.jd); this.jd.connect(this.jg); this.jg.connect(this.main);   // your own voice, a bit late
+    await this._recorder();
+  }
+  setVolume(v) { this.volume = v; store.set('volume', v); if (this.out) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
+  get now() { return this.ctx.currentTime; }
+  get outLevel() { if (!this.ana) return 0; this.ana.getFloatTimeDomainData(this._td); let q = 0; for (let i = 0; i < this._td.length; i++) q += this._td[i] * this._td[i]; return Math.sqrt(q / this._td.length); }
+  _ir(sec, decay, lp) {
+    const sr = this.ctx.sampleRate, n = Math.floor(sr * sec), b = this.ctx.createBuffer(2, n, sr), k = Math.exp(-2 * Math.PI * lp / sr);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let y = 0; for (let i = 0; i < n; i++) { const x = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay); y = x * (1 - k) + y * k; d[i] = y; } }
+    return b;
+  }
+  _noise(sec, kind) {
+    const sr = this.ctx.sampleRate, n = sr * sec, b = this.ctx.createBuffer(1, n, sr), d = b.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (kind === 'white') d[i] = w; else { b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913; d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.22; } }
+    return b;
+  }
+  _src(buf, loop = false, rate = 1) { const s = this.ctx.createBufferSource(); s.buffer = buf; s.loop = loop; s.playbackRate.value = rate; this._track(s); return s; }
+  _osc(type, f) { const o = this.ctx.createOscillator(); o.type = type; o.frequency.value = f; this._track(o); return o; }
+  _track(n) { this.live.add(n); n.addEventListener('ended', () => this.live.delete(n)); }
+  _bq(type, f, q = 0.7) { const b = this.ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
+  _gain(v) { const g = this.ctx.createGain(); g.gain.value = v; return g; }
+  stopAll() { for (const n of this.live) { try { n.stop(); } catch {} } this.live.clear(); this.sidetone(0); this.jammer(0); this.uncut(); }
+  cut() { this.main.gain.cancelScheduledValues(this.now); this.main.gain.setValueAtTime(0, this.now); }         // awkward audio cut
+  uncut(t = 0.01) { if (!this.main) return; this.main.gain.cancelScheduledValues(this.now); this.main.gain.setTargetAtTime(1, this.now, t); }
+
+  /* a point in space around the head. x right, y up, z behind (negative z is in front) */
+  place(x, y, z, { wet = 0.15, space = 'room', gain = 1 } = {}) {
+    const p = this.ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1; p.rolloffFactor = 0.85;
+    const g = this._gain(gain), near = this._bq('lowshelf', 190); g.connect(near); near.connect(p); p.connect(this.main);
+    const w = wet * V('all.reverb'); if (w > 0) { const s = this._gain(w); g.connect(s); s.connect(this[space]); }
+    let at = [x, y, z]; const bass = (x, y, z) => clamp((1.25 - Math.hypot(x, y, z)) * 8, 0, V('all.bass'));     // right next to your ear there is more low end
+    const set = (x, y, z, t = 0) => { at = [x, y, z]; const n = this.now; near.gain.setTargetAtTime(bass(x, y, z), n, t || 0.005); if (p.positionX) { for (const [a, v] of [[p.positionX, x], [p.positionY, y], [p.positionZ, z]]) t ? a.setTargetAtTime(v, n, t) : a.setValueAtTime(v, n); } else p.setPosition(x, y, z); };
+    set(x, y, z);
+    /* people do not stand still: tiny moves while they talk */
+    const sway = (dur, amt = 0.06) => { if (!p.positionX || dur <= 0) return; const n = this.now, [x0, y0, z0] = at; for (let t = rand(0.2, 0.4); t < dur; t += rand(0.35, 0.8)) { p.positionX.linearRampToValueAtTime(x0 + rand(-amt, amt), n + t); p.positionY.linearRampToValueAtTime(y0 + rand(-amt, amt) * 0.4, n + t); p.positionZ.linearRampToValueAtTime(z0 + rand(-amt, amt), n + t); } };
+    return { in: g, gain: g.gain, move: set, sway };
+  }
+  _env(param, t, a, peak, d) { param.setValueAtTime(0.0001, t); param.exponentialRampToValueAtTime(peak, t + a); param.exponentialRampToValueAtTime(0.0001, t + a + d); }
+
+  click(kind = 'down', pos = [0.1, -0.35, -0.55], { gain = 1, dull = false, when = 0, wet = 0.08, pitch = 1 } = {}) {
+    const t = this.now + when, o = this.place(...pos, { wet, gain });
+    const n = this._src(this.white), bp = this._bq('bandpass', (kind === 'down' ? 3300 : 2500) * (dull ? 0.3 : 1) * pitch, 1.1), g = this._gain(0);
+    this._env(g.gain, t, 0.0008, dull ? 0.35 : 0.9, 0.022); n.connect(bp); bp.connect(g); g.connect(o.in); n.start(t, Math.random()); n.stop(t + 0.06);
+    const b = this._osc('triangle', (kind === 'down' ? 210 : 260) * pitch), bg = this._gain(0);
+    b.frequency.setValueAtTime((kind === 'down' ? 210 : 260) * pitch, t); b.frequency.exponentialRampToValueAtTime(85 * pitch, t + 0.04);
+    this._env(bg.gain, t, 0.001, dull ? 0.35 : 0.5, 0.05); b.connect(bg); bg.connect(o.in); b.start(t); b.stop(t + 0.1);
+  }
+  squelch(open = true, { gain = 0.22, pos = [0, 0, -1] } = {}) {
+    const t = this.now, o = this.place(...pos, { wet: 0.05, gain }), n = this._src(this.white), bp = this._bq('bandpass', 1700, 0.8), g = this._gain(0);
+    const d = open ? 0.07 : 0.2; g.gain.setValueAtTime(0.9, t); g.gain.setValueAtTime(0.9, t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    n.connect(bp); bp.connect(g); g.connect(o.in); n.start(t, Math.random()); n.stop(t + d + 0.02);
+  }
+  step(pos, { gain = 1, wet = 0.3, space = 'room', surface = 'wood' } = {}) {
+    if (surface === 'gravel') return this._gravel(pos, { gain, wet, space });
+    const w = rand(0.75, 1.15), t = this.now + 0.005 + rand(0, 0.03), o = this.place(...pos, { wet, space, gain: gain * w });
+    const heel = this._osc('sine', 88), hg = this._gain(0); heel.frequency.setValueAtTime(rand(74, 102), t); heel.frequency.exponentialRampToValueAtTime(rand(38, 48), t + rand(0.08, 0.13));
+    this._env(hg.gain, t, 0.003, rand(0.75, 1), rand(0.1, 0.16)); heel.connect(hg); hg.connect(o.in); heel.start(t); heel.stop(t + 0.22);
+    const n = this._src(this.pink), lp = this._bq('lowpass', rand(320, 640)), ng = this._gain(0); this._env(ng.gain, t, 0.002, rand(0.6, 1), rand(0.05, 0.09)); n.connect(lp); lp.connect(ng); ng.connect(o.in); n.start(t, Math.random() * 3); n.stop(t + 0.15);
+    const tt = t + rand(0.08, 0.17), n2 = this._src(this.white), bp = this._bq('bandpass', rand(600, 1500), 0.9), g2 = this._gain(0); this._env(g2.gain, tt, 0.004, rand(0.08, 0.2), rand(0.03, 0.07)); n2.connect(bp); bp.connect(g2); g2.connect(o.in); n2.start(tt, Math.random()); n2.stop(tt + 0.1);
+    if (Math.random() < 0.3) {                         // the sole drags a bit
+      const ts = t + rand(0.1, 0.18), d = rand(0.08, 0.22), n3 = this._src(this.white), b3 = this._bq('bandpass', rand(2200, 4200), 0.7), g3 = this._gain(0);
+      b3.frequency.setValueAtTime(rand(2200, 3200), ts); b3.frequency.linearRampToValueAtTime(rand(3000, 5200), ts + d); g3.gain.setValueAtTime(0, ts); g3.gain.linearRampToValueAtTime(rand(0.03, 0.08), ts + d * 0.3); g3.gain.linearRampToValueAtTime(0, ts + d);
+      n3.connect(b3); b3.connect(g3); g3.connect(o.in); n3.start(ts, Math.random()); n3.stop(ts + d + 0.02);
+    }
+    if (Math.random() < 0.22) this.creak(pos, gain * 0.5);
+  }
+  /* outside: a soft thud and a crunch of little stones */
+  _gravel(pos, { gain = 1, wet = 0.3, space = 'room' } = {}) {
+    const t = this.now + 0.005 + rand(0, 0.03), o = this.place(...pos, { wet, space, gain: gain * rand(0.75, 1.1) });
+    const heel = this._osc('sine', 70), hg = this._gain(0); heel.frequency.setValueAtTime(rand(60, 80), t); heel.frequency.exponentialRampToValueAtTime(40, t + 0.08); this._env(hg.gain, t, 0.004, rand(0.35, 0.55), 0.09); heel.connect(hg); hg.connect(o.in); heel.start(t); heel.stop(t + 0.15);
+    const n = this._src(this.white), bp = this._bq('bandpass', rand(2400, 4200), 0.6), g = this._gain(0); g.gain.setValueAtTime(0, t); let k = t;
+    for (let i = 0, m = Math.floor(rand(9, 16)); i < m; i++) { k += rand(0.004, 0.022); const a = rand(0.08, 0.5); g.gain.setValueAtTime(a, k); g.gain.exponentialRampToValueAtTime(0.002, k + rand(0.006, 0.018)); }
+    n.connect(bp); bp.connect(g); g.connect(o.in); n.start(t, Math.random()); n.stop(k + 0.05);
+  }
+  /* clothes moving, very close */
+  rustle(pos, { dur = 1.2, gain = 0.5 } = {}) {
+    const t = this.now + 0.01, o = this.place(...pos, { wet: 0.04, gain }), n = this._src(this.white, true), hp = this._bq('highpass', 1300), bp = this._bq('bandpass', 3200, 0.5), g = this._gain(0);
+    g.gain.setValueAtTime(0, t); let k = t;
+    while (k < t + dur) { const a = rand(0.03, 0.1); bp.frequency.setValueAtTime(rand(2000, 5000), k); g.gain.linearRampToValueAtTime(rand(0.12, 0.6), k + a * 0.3); g.gain.linearRampToValueAtTime(rand(0, 0.06), k + a); k += a + rand(0, 0.07); }
+    g.gain.linearRampToValueAtTime(0, k + 0.05); n.connect(hp); hp.connect(bp); bp.connect(g); g.connect(o.in); n.start(t, Math.random()); n.stop(k + 0.1);
+  }
+  creak(pos, gain = 0.5) {
+    const t = this.now + rand(0.02, 0.12), o = this.place(...pos, { wet: 0.3, gain }), s = this._osc('sawtooth', 190), bp = this._bq('bandpass', rand(600, 900), 9), g = this._gain(0);
+    const d = rand(0.18, 0.4); s.frequency.setValueAtTime(rand(150, 190), t); s.frequency.linearRampToValueAtTime(rand(200, 270), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + d * 0.4); g.gain.linearRampToValueAtTime(0, t + d);
+    s.connect(bp); bp.connect(g); g.connect(o.in); s.start(t); s.stop(t + d + 0.02);
+  }
+  knock(pos, n = 2, gain = 1) { for (let i = 0; i < n; i++) { const t = this.now + i * rand(0.2, 0.26), o = this.place(...pos, { wet: 0.45, gain }), k = this._osc('sine', 170), g = this._gain(0); k.frequency.setValueAtTime(185, t); k.frequency.exponentialRampToValueAtTime(110, t + 0.06); this._env(g.gain, t, 0.002, 0.9, 0.09); k.connect(g); g.connect(o.in); k.start(t); k.stop(t + 0.15); } }
+  breath(pos, { dur = 1.5, type = 'out', gain = 0.6, wet = 0.04 } = {}) {
+    const t = this.now + 0.01, o = this.place(...pos, { wet, gain }), n = this._src(this.pink, true), bp = this._bq('bandpass', type === 'in' ? 1900 : 950, 0.8), g = this._gain(0);
+    bp.frequency.setValueAtTime(type === 'in' ? 1300 : 1200, t); bp.frequency.linearRampToValueAtTime(type === 'in' ? 2200 : 700, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.85, t + dur * (type === 'in' ? 0.6 : 0.25)); g.gain.linearRampToValueAtTime(0, t + dur);
+    n.connect(bp); bp.connect(g); g.connect(o.in); n.start(t, Math.random() * 3); n.stop(t + dur + 0.05);
+  }
+  _handle(nodes, g) { return { level: (v, t = 0.4) => g.gain.setTargetAtTime(v, this.now, t), stop: (t = 0.4) => { g.gain.setTargetAtTime(0, this.now, t / 3); nodes.forEach(n => { try { n.stop(this.now + t + 0.2); } catch {} }); } }; }
+  drone(v = 0.1, f = 46) {
+    const g = this._gain(0), lp = this._bq('lowpass', 150), a = this._osc('sawtooth', f), b = this._osc('sawtooth', f * 1.011), l = this._osc('sine', 0.09), lg = this._gain(60);
+    a.connect(lp); b.connect(lp); l.connect(lg); lg.connect(lp.frequency); lp.connect(g); g.connect(this.main); [a, b, l].forEach(o => o.start()); g.gain.setTargetAtTime(v, this.now, 1.2); return this._handle([a, b, l], g);
+  }
+  hum(v = 0.03) { const g = this._gain(0), o = this._osc('sine', 100), o2 = this._osc('sine', 200), g2 = this._gain(0.3); o.connect(g); o2.connect(g2); g2.connect(g); g.connect(this.main); o.start(); o2.start(); g.gain.setTargetAtTime(v, this.now, 0.8); return this._handle([o, o2], g); }
+  radioBed(v = 0.08) {
+    const g = this._gain(0), n = this._src(this.pink, true), bp = this._bq('bandpass', 1500, 0.5), w = this._osc('sine', 900), wg = this._gain(0.02);
+    n.connect(bp); bp.connect(g); w.connect(wg); wg.connect(g); g.connect(this.main); n.start(); w.start(); g.gain.setTargetAtTime(v, this.now, 0.8);
+    const id = setInterval(() => { if (!this.live.has(n)) return clearInterval(id); bp.frequency.setTargetAtTime(rand(900, 2300), this.now, 0.4); w.frequency.setTargetAtTime(rand(300, 2600), this.now, rand(0.2, 1)); wg.gain.setTargetAtTime(Math.random() < 0.3 ? 0.06 : 0.008, this.now, 0.3); }, 420);
+    return this._handle([n, w], g);
+  }
+  tune(v = 0.1) {
+    const g = this._gain(0), n = this._src(this.white, true), bp = this._bq('bandpass', 1200, 2.2), w = this._osc('sine', 800), wg = this._gain(0.22), am = this._osc('square', 9), amg = this._gain(0.05);
+    n.connect(bp); bp.connect(g); w.connect(wg); wg.connect(g); am.connect(amg); amg.connect(g.gain); g.connect(this.main); n.start(); w.start(); am.start(); g.gain.setTargetAtTime(v, this.now, 0.1);
+    const at = (s, t = 0.06) => { const n = this.now; bp.frequency.setTargetAtTime(380 + s * 3400, n, t); w.frequency.setTargetAtTime(250 + Math.abs(Math.sin(s * 41)) * 3000, n, t); am.frequency.setTargetAtTime(5 + ((s * 53) % 1) * 22, n, t); wg.gain.setTargetAtTime(Math.abs(Math.sin(s * 23)) > 0.8 ? 0.4 : 0.12, n, t); };
+    return { ...this._handle([n, w, am], g), at };
+  }
+  tone(f, pos, v = 0.18) { const o = this.place(...pos, { wet: 0.15 }), g = this._gain(0), a = this._osc('triangle', f), b = this._osc('sine', f / 2); a.connect(g); b.connect(g); g.connect(o.in); a.start(); b.start(); g.gain.setTargetAtTime(v, this.now, 0.05); return this._handle([a, b], g); }
+  blip(f = 660, d = 0.07, v = 0.12) { const t = this.now, g = this._gain(0), o = this._osc('square', f); this._env(g.gain, t, 0.004, v, d); o.connect(g); g.connect(this.main); o.start(t); o.stop(t + d + 0.1); }
+  /* outside at night: wind that comes and goes, left and right a bit different */
+  wind(v = 0.05) {
+    const gs = [], nodes = [];
+    [[-2.6, 0.071], [2.6, 0.093]].forEach(([x, f], i) => {
+      const o = this.place(x, 0.5, -0.4, { wet: 0.25, space: 'hall' }), n = this._src(this.pink, true), lp = this._bq('lowpass', 480, 0.7), g = this._gain(0), gust = this._gain(0.55), l = this._osc('sine', f), lg = this._gain(0.4), l2 = this._osc('sine', f * 1.9), l2g = this._gain(220);
+      n.connect(lp); lp.connect(gust); gust.connect(g); g.connect(o.in); l.connect(lg); lg.connect(gust.gain); l2.connect(l2g); l2g.connect(lp.frequency);
+      n.start(0, Math.random() * 3 + i); l.start(); l2.start(); nodes.push(n, l, l2); gs.push(g);
+    });
+    const level = (x, t = 1.5) => gs.forEach(g => g.gain.setTargetAtTime(x, this.now, t)); level(v);
+    return { level, stop: (t = 0.6) => { level(0, t / 3); nodes.forEach(n => { try { n.stop(this.now + t + 0.3); } catch {} }); } };
+  }
+  /* a phone ringing at the other end, heard through the phone at your ear. line = the old line to base, mobile = your own phone */
+  ringback(kind = 'line', { pos = [0.34, 0.02, 0.03], gain = 0.45, rings = 5 } = {}) {
+    const line = kind === 'line', on = line ? 1.2 : 1, off = line ? 2.6 : 3, period = on + off, t0 = this.now + 0.5;
+    const o = this.place(...pos, { wet: 0, gain }), a = this._osc(line ? 'square' : 'sine', 425), hp = this._bq('highpass', 320), lp = this._bq('lowpass', line ? 2600 : 3400), am = this._gain(line ? 0.6 : 1), g = this._gain(0);
+    a.connect(hp); hp.connect(lp); lp.connect(am); am.connect(g); g.connect(o.in); a.start(); const parts = [a];
+    if (line) { const m = this._osc('sine', 25), mg = this._gain(0.4); m.connect(mg); mg.connect(am.gain); m.start(); parts.push(m); }       // the old line buzzes
+    const lvl = line ? 0.35 : 0.3; for (let i = 0; i < rings; i++) { const s = t0 + i * period; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(lvl, s + 0.02); g.gain.setValueAtTime(lvl, s + on); g.gain.linearRampToValueAtTime(0, s + on + 0.02); }
+    return { dur: 0.5 + rings * period, period, stop: () => { g.gain.cancelScheduledValues(this.now); g.gain.setTargetAtTime(0, this.now, 0.01); parts.forEach(p => { try { p.stop(this.now + 0.1); } catch {} }); } };
+  }
+  /* version B: the radio calling another set. two short tones, again and again, while you hold. nobody picks up */
+  callTone({ pos = [0.1, -0.35, -0.55], gain = 0.35, bursts = 5 } = {}) {
+    const period = 1.6, t0 = this.now + 0.15, o = this.place(...pos, { wet: 0.02, gain }), a = this._osc('square', 1000), hp = this._bq('highpass', 500), lp = this._bq('lowpass', 2800), g = this._gain(0);
+    a.connect(hp); hp.connect(lp); lp.connect(g); g.connect(o.in); a.start();
+    for (let i = 0; i < bursts; i++) { const s = t0 + i * period; a.frequency.setValueAtTime(1000, s); a.frequency.setValueAtTime(1400, s + 0.22); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.22, s + 0.01); g.gain.setValueAtTime(0.22, s + 0.44); g.gain.linearRampToValueAtTime(0, s + 0.46); }
+    return { dur: 0.15 + bursts * period, period, stop: () => { g.gain.cancelScheduledValues(this.now); g.gain.setTargetAtTime(0, this.now, 0.01); try { a.stop(this.now + 0.1); } catch {} } };
+  }
+  /* the three rising tones of a call that did not go through */
+  sit({ pos = [0.34, 0.02, 0.03], gain = 0.4 } = {}) { const o = this.place(...pos, { wet: 0, gain }); [913.8, 1370.6, 1776.7].forEach((f, i) => { const t = this.now + 0.05 + i * 0.34, s = this._osc('sine', f), g = this._gain(0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.4, t + 0.01); g.gain.setValueAtTime(0.4, t + 0.27); g.gain.linearRampToValueAtTime(0, t + 0.29); s.connect(g); g.connect(o.in); s.start(t); s.stop(t + 0.32); }); return 1.1; }
+  /* a digital watch on the wrist, on the hour */
+  beep(pos = [-0.32, -0.45, -0.3], { f = 4096, n = 2, gain = 0.3 } = {}) { const o = this.place(...pos, { wet: 0.02, gain }); for (let i = 0; i < n; i++) { const t = this.now + 0.02 + i * 0.14, s = this._osc('square', f), g = this._gain(0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1, t + 0.003); g.gain.setValueAtTime(0.1, t + 0.06); g.gain.linearRampToValueAtTime(0, t + 0.065); s.connect(g); g.connect(o.in); s.start(t); s.stop(t + 0.08); } }
+  /* your own heart, more felt than heard. rate() speeds it up */
+  heart(v = 0.2, bpm = 78) {
+    const g = this._gain(0), lp = this._bq('lowpass', 130), life = this._src(this.white, true); lp.connect(g); g.connect(this.main); life.start();      // life: stopAll ends it, then the beats stop too
+    let rate = bpm, next = this.now + 0.2;
+    const beat = t => { for (const [d, a] of [[0, 1], [0.17, 0.6]]) { const o = this._osc('sine', 60), e = this._gain(0); o.frequency.setValueAtTime(66, t + d); o.frequency.exponentialRampToValueAtTime(38, t + d + 0.12); this._env(e.gain, t + d, 0.006, a, 0.15); o.connect(e); e.connect(lp); o.start(t + d); o.stop(t + d + 0.22); } };
+    const id = setInterval(() => { if (!this.live.has(life)) return clearInterval(id); while (next < this.now + 0.3) { beat(next); next += 60 / rate * rand(0.97, 1.03); } }, 100);
+    g.gain.setTargetAtTime(v, this.now, 1.5);
+    return { level: (x, t = 1.5) => g.gain.setTargetAtTime(x, this.now, t), rate: r => { rate = r; }, stop: (t = 0.6) => { g.gain.setTargetAtTime(0, this.now, t / 3); try { life.stop(this.now + t + 0.3); } catch {} } };
+  }
+  alarm(v = 0.2) { const t = this.now; for (let i = 0; i < 3; i++) { const s = t + i * 0.62, g = this._gain(0), o = this._osc('sawtooth', 220), lp = this._bq('lowpass', 900); o.frequency.setValueAtTime(220, s); o.frequency.setValueAtTime(174, s + 0.25); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + 0.02); g.gain.setValueAtTime(v, s + 0.45); g.gain.linearRampToValueAtTime(0, s + 0.5); o.connect(lp); lp.connect(g); g.connect(this.main); o.start(s); o.stop(s + 0.55); } }
+
+  /* ---------- microphone ---------- */
+  async openMic() {
+    await this.start();
+    if (this.mic) return true;
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('This page cannot reach the microphone here. Open it with start.command.');
+    this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    this.micSrc = this.ctx.createMediaStreamSource(this.mic); this.micSrc.connect(this.micIn); return true;
+  }
+  get hasMic() { return !!this.mic || !!this.fakeMic; }
+  /* delayed auditory feedback: hearing yourself ~0.2 s late makes it hard to keep talking (SpeechJammer, 2012) */
+  jammer(v, delay = 0.2, t = 0.02) { if (!this.jg) return; this.jd.delayTime.setValueAtTime(delay, this.now); this.jg.gain.cancelScheduledValues(this.now); this.jg.gain.setTargetAtTime(v, this.now, t); }
+  sidetone(v, t = 0.02) { if (this.side) { this.side.gain.cancelScheduledValues(this.now); this.side.gain.setTargetAtTime(v, this.now, t); } }
+  async _recorder() {
+    const ctx = this.ctx; this.ring = new Float32Array(Math.floor(ctx.sampleRate * 40));
+    const take = blk => { let s = 0; const N = this.ring.length; for (let i = 0; i < blk.length; i++) { this.ring[(this.count + i) % N] = this.recOn ? blk[i] : 0; s += blk[i] * blk[i]; } this.count += blk.length; this.level = Math.sqrt(s / blk.length); this.hist.push(this.level); if (this.hist.length > 400) this.hist.shift(); };
+    const sink = this._gain(0); sink.connect(ctx.destination);
+    try {
+      const code = "registerProcessor('rec',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(512);this.i=0}process(p){const c=p[0][0],n=c?c.length:128;for(let k=0;k<n;k++){this.b[this.i++]=c?c[k]:0;if(this.i===512){this.port.postMessage(this.b.slice());this.i=0}}return true}})";
+      const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+      const w = new AudioWorkletNode(ctx, 'rec', { numberOfInputs: 1, numberOfOutputs: 1 }); w.port.onmessage = e => take(e.data); this.micIn.connect(w); w.connect(sink); this._rec = w;
+    } catch { const s = ctx.createScriptProcessor(1024, 1, 1); s.onaudioprocess = e => take(e.inputBuffer.getChannelData(0)); this.micIn.connect(s); s.connect(sink); this._rec = s; }
+  }
+  grab(from, to = this.count) { const N = this.ring.length; from = Math.max(from, this.count - N, 0); const n = Math.max(0, to - from), o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = this.ring[(from + i) % N]; return o; }
+  wipe() { if (this.ring) this.ring.fill(0); }
+  /* how loud this room is: p between 0 and 1 over the last seconds */
+  quantile(p, sec = 4) { const n = Math.max(1, Math.round(sec * (this.ctx ? this.ctx.sampleRate : 48000) / 512)), a = this.hist.slice(-n).sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : 0; }
+  learnNoise(sec = 3) { this.noise = Math.max(0.0008, this.quantile(0.9, sec)); return this.noise; }
+  get voiceLimit() { return Math.max(this.noise * 1.6, this.quantile(0.2) * 2, 0.0035); }
+  setMono(on) { if (!this.out) return; this.out.channelCountMode = on ? 'explicit' : 'max'; this.out.channelCount = on ? 1 : 2; }
+  /* one spoken part: cut away the silence around it and bring it to one loudness */
+  trim(d, limit = this.voiceLimit) {
+    const { e, h } = this._envl(d), n = e.length; if (n < 4) return { data: new Float32Array(0), empty: true };
+    let peak = 0; for (const v of e) peak = Math.max(peak, v); const thr = Math.max(limit * 0.6, peak * 0.07); let a = 0, b = n; while (a < b && e[a] < thr) a++; while (b > a && e[b - 1] < thr) b--;
+    const empty = peak < limit || b - a < 8; if (empty) return { data: new Float32Array(0), empty: true };
+    a = Math.max(0, a - 4); b = Math.min(n, b + 9); const seg = this.raw(d.slice(a * h, b * h), 0.13, 14); return { data: seg.data, empty: false, at: [a * h, b * h] };
+  }
+  flip(seg) { return { data: Float32Array.from(seg.data).reverse(), empty: seg.empty }; }
+  tail(seg, sec = 0.9) { if (!seg || seg.empty) return null; const n = Math.floor(sec * this.ctx.sampleRate); return { data: seg.data.slice(Math.max(0, seg.data.length - n)), empty: false }; }
+
+  /* envelope in 10 ms frames */
+  _envl(d) { const h = Math.floor(this.ctx.sampleRate / 100), n = Math.floor(d.length / h), e = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < h; k++) { const v = d[i * h + k]; s += v * v; } e[i] = Math.sqrt(s / h); } return { e, h }; }
+  raw(d, target = 0.12, max = 10) { let p = 0, s = 0; for (const v of d) { p = Math.max(p, Math.abs(v)); s += v * v; } const g = Math.min(max, target / Math.max(Math.sqrt(s / Math.max(1, d.length)), 1e-4), 0.9 / Math.max(p, 1e-4)), o = new Float32Array(d.length); for (let i = 0; i < d.length; i++) o[i] = d[i] * g; return { data: o, empty: p < 0.004 }; }
+  /* glue chunks into one sentence. awkward = hard cuts, clipped ends, dead gaps */
+  join(segs, awkward = true) {
+    const sr = this.ctx.sampleRate, parts = []; 
+    segs.filter(s => s && s.data.length).forEach((s, i) => {
+      let d = s.data; const f = Math.floor(sr * 0.012);
+      if (awkward) { if (i) { const gap = new Float32Array(Math.floor(sr * rand(0.03, 0.11))); gap[0] = 0.25; parts.push(gap); } d = d.slice(0, Math.floor(d.length * 0.96)); }
+      else { if (i) parts.push(new Float32Array(Math.floor(sr * 0.06))); d = d.slice(); for (let k = 0; k < f && k < d.length; k++) { d[k] *= k / f; d[d.length - 1 - k] *= k / f; } }
+      parts.push(d);
+    });
+    const n = parts.reduce((a, p) => a + p.length, 0); if (!n) return null;
+    const b = this.ctx.createBuffer(1, n, sr), o = b.getChannelData(0); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } return b;
+  }
+  /* disguise 1 = low stranger on the radio, 0 = exactly you */
+  speak(buffer, { pos = [0, 0, -4], disguise = 0, radio = disguise, gain = 1, wet = 0.12, space = 'room', when = 0, sway = V('all.sway') } = {}) {
+    if (!buffer) return { dur: 0, stop() {} };
+    const rate = 1 - 0.27 * disguise, o = this.place(...pos, { wet, space, gain }), s = this._src(buffer, false, rate);
+    const hp = this._bq('highpass', lerp(70, 430, radio)), lp = this._bq('lowpass', lerp(13000, 2300, radio));
+    const sh = this.ctx.createWaveShaper(), k = lerp(1, 7, radio), c = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; c[i] = Math.tanh(x * k) / Math.tanh(k); } sh.curve = c;
+    s.connect(hp); hp.connect(sh); sh.connect(lp); const g = this._gain(lerp(1, 0.6, radio)); lp.connect(g); g.connect(o.in);
+    if (sway) o.sway(buffer.duration / rate + when, sway);
+    s.start(this.now + when); return { dur: buffer.duration / rate + when, stop: () => { try { s.stop(); } catch {} }, move: o.move };
+  }
+}
+
+/* ---------- screen ---------- */
+const F = {' ':'0000000000','!':'00005F0000','"':'0007000700','#':'147F147F14','%':'2313086462','&':'3649562050',"'":'0008070300','(':'001C224100',')':'0041221C00','*':'2A1C7F1C2A','+':'08083E0808',',':'0080703000','-':'0808080808','.':'0000606000','/':'2010080402','0':'3E5149453E','1':'00427F4000','2':'7249494946','3':'2141494D33','4':'1814127F10','5':'2745454539','6':'3C4A494931','7':'4121110907','8':'3649494936','9':'464949291E',':':'0000140000','=':'1414141414','?':'0201590906','A':'7C1211127C','B':'7F49494936','C':'3E41414122','D':'7F4141413E','E':'7F49494941','F':'7F09090901','G':'3E41415173','H':'7F0808087F','I':'00417F4100','J':'2040413F01','K':'7F08142241','L':'7F40404040','M':'7F021C027F','N':'7F0408107F','O':'3E4141413E','P':'7F09090906','Q':'3E4151215E','R':'7F09192946','S':'2649494932','T':'03017F0103','U':'3F4040403F','V':'1F2040201F','W':'3F4038403F','X':'6314081463','Y':'0304780403','Z':'6159494D43','[':'007F414141',']':'004141417F','_':'4040404040','>':'0041221408','<':'0008142241'};
+const G = {}; for (const k in F) G[k] = [0, 1, 2, 3, 4].map(i => parseInt(F[k].substr(i * 2, 2), 16));
+const AMBER = '#ff9a2e', GREEN = '#4be388', RED = '#ff3b30', DIM = '#7a4310', WHITE = '#ffe9cf';
+
+class Screen {
+  constructor(canvas) {
+    this.cv = canvas; this.W = 480; this.H = 360; this.buf = document.createElement('canvas'); this.buf.width = this.W; this.buf.height = this.H; this.g = this.buf.getContext('2d');
+    this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.reset(); this._gl(); this.running = false;
+    addEventListener('resize', () => this._size()); this._size();
+  }
+  reset() { this.s = { id: '', head: '', main: '', sub: '', tone: 'amber', lamp: 0, lampLabel: '', sig: 0, input: 0, log: [], alert: false, progress: -1, glitch: 0, power: 1, force: false, skin: 'radio', tally: [], ghost: 0, swap: false, vx: 0, vz: 0, out: 0, mode: 'full', t0: performance.now(), small: '' }; }
+  set(o) { Object.assign(this.s, o); }
+  line(t, c) { this.s.log.push({ t, c }); if (this.s.log.length > 9) this.s.log.shift(); }
+  _size() { const d = Math.min(devicePixelRatio || 1, 2); this.cv.width = Math.max(2, innerWidth * d); this.cv.height = Math.max(2, innerHeight * d); }
+  text(str, x, y, sc, col, align = 'left') {
+    const g = this.g, w = str.length * 6 * sc - sc; if (align === 'center') x -= w / 2; if (align === 'right') x -= w; x = Math.round(x); g.fillStyle = col;
+    for (const ch of str.toUpperCase()) { const gl = G[ch] || G['?']; for (let c = 0; c < 5; c++) { let b = gl[c]; for (let r = 0; b; r++, b >>= 1) if (b & 1) g.fillRect(x + c * sc, y + r * sc, sc, sc); } x += 6 * sc; }
+  }
+  wrap(str, sc, maxW) { const n = Math.floor((maxW + sc) / (6 * sc)), out = []; let l = ''; for (const w of str.split(' ')) { if ((l + ' ' + w).trim().length <= n) l = (l + ' ' + w).trim(); else { if (l) out.push(l); l = w; } } if (l) out.push(l); return { out, ok: out.every(x => x.length <= n) }; }
+  fit(str, maxW, maxLines, scales) { for (const sc of scales) { const r = this.wrap(str, sc, maxW); if (r.ok && r.out.length <= maxLines) return { sc, lines: r.out }; } return { sc: scales[scales.length - 1], lines: this.wrap(str, scales[scales.length - 1], maxW).out }; }
+  _gl() {
+    const gl = this.gl = this.cv.getContext('webgl', { antialias: false, alpha: false }); if (!gl) return;
+    const vs = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+    const fs = `precision mediump float;varying vec2 v;uniform sampler2D t;uniform float time,glitch,power,calm,lit;uniform vec2 res;uniform vec3 look;
+    float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    vec3 tx(vec2 u){if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)return vec3(0.);return texture2D(t,u).rgb;}
+    void main(){float ar=res.x/res.y;vec2 u=v*2.-1.;if(ar>1.3333)u.x*=ar/1.3333;else u.y*=1.3333/ar;u*=1.04;
+    u+=u*(u.yx*u.yx)*vec2(.035,.045);vec2 e=abs(u);if(e.x>1.02||e.y>1.02){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+    vec2 q=u*.5+.5;q.y=(q.y-.5)/max(power,.004)+.5;q.x=(q.x-.5)/mix(.3,1.,smoothstep(0.,.35,power))+.5;
+    float ln=floor(q.y*90.);float gj=step(1.-glitch*.35,h(vec2(ln,floor(time*9.))));q.x+=gj*(h(vec2(ln,floor(time*9.)+3.))-.5)*.16*glitch;
+    q.y+=glitch*.02*sin(time*3.);
+    vec2 px=vec2(1./480.,1./360.);float o=.9+glitch*3.;vec3 c=vec3(tx(q+vec2(px.x*o*.7,0.)).r,tx(q).g,tx(q-vec2(px.x*o*.7,0.)).b);
+    vec3 b=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.7854;b+=tx(q+vec2(cos(a),sin(a))*px*3.2);b+=tx(q+vec2(cos(a+.4),sin(a+.4))*px*6.5)*.6;}c+=b*look.z;
+    c*=1.-look.x+look.x*sin(q.y*360.*6.2832);c+=(h(floor(q*vec2(240.,180.))+time)-.5)*look.y*(1.-calm*.7);
+    c*=1.+.05*(1.-calm)*smoothstep(.12,0.,abs(fract(time*.11)-q.y));c*=1.-.28*dot(u,u)*.6;c*=1.+.018*(1.-calm)*sin(time*37.);
+    c*=smoothstep(1.02,.985,e.x)*smoothstep(1.02,.985,e.y);c*=mix(2.2,1.,smoothstep(0.,.5,power))*smoothstep(0.,.02,power);
+    gl_FragColor=vec4((c+vec3(.010,.006,.004)*step(.02,power))*lit,1.);}`;
+    const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); gl.useProgram(p);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const l = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    this.u = {}; for (const n of ['time', 'glitch', 'power', 'calm', 'res', 'look', 'lit']) this.u[n] = gl.getUniformLocation(p, n);
+  }
+  /* dark screen: with no words on it the screen sinks into black, words bring it back fast */
+  _lit() { const s = this.s, want = V('look.bright') * (s.main || s.sub || s.force ? 1 : 1 - V('look.dark')); this.lit = this.lit === undefined ? want : this.lit + (want - this.lit) * (want > this.lit ? 0.25 : 0.035); return this.lit; }
+  frame() {
+    this.paint(); const gl = this.gl, lit = this._lit();
+    if (!gl) { const c = this.cv.getContext('2d'); if (c) { c.imageSmoothingEnabled = false; c.drawImage(this.buf, 0, 0, this.cv.width, this.cv.height); if (lit < 1) { c.fillStyle = `rgba(0,0,0,${1 - lit})`; c.fillRect(0, 0, this.cv.width, this.cv.height); } } return; }
+    gl.uniform1f(this.u.lit, lit);
+    gl.viewport(0, 0, this.cv.width, this.cv.height); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.buf);
+    gl.uniform1f(this.u.time, (performance.now() / 1000) % 1000); gl.uniform1f(this.u.glitch, this.s.glitch * (this.calm ? 0.3 : 1) * V('look.glitch')); gl.uniform1f(this.u.power, this.s.power); gl.uniform1f(this.u.calm, this.calm ? 1 : 0); const lk = this.look ? this.look() : [0.2, 0.045, 0.055]; gl.uniform3f(this.u.look, lk[0], lk[1], lk[2]); gl.uniform2f(this.u.res, this.cv.width, this.cv.height);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  start() { this.running = true; const f = () => { if (!this.running) return; this.frame(); requestAnimationFrame(f); }; f(); }
+  stop() { this.running = false; }
+}
+
+/* ---------- one run of a piece ---------- */
+class Run {
+  constructor(piece, opt, parts) {
+    Object.assign(this, parts); this.piece = piece; this.opt = opt; this.dead = false; this.skip = false; this.events = []; this.t0 = performance.now(); this.ramps = new Map();
+    this.screen.reset(); this.screen.set({ id: piece.code, skin: piece.skin, mode: opt.screen || 'full', t0: this.t0, power: 0 }); this.ramp('power', 1, 650);
+    this.btn.active = true; this.sound.recOn = true; this.btn.edge = (d, t) => { this.log(d ? 'press' : 'release', d ? '' : 'held ' + ((t - this.btn.tDown) / 1000).toFixed(2) + ' s'); this.onEdge?.(d, t); };
+    this._tick = setInterval(() => this._frame(), 16);
+  }
+  log(type, detail = '') { this.events.push({ t: (performance.now() - this.t0) / 1000, type, detail }); }
+  _frame() { const s = this.screen.s; s.input = lerp(s.input, clamp(Math.sqrt(this.sound.level) * 2.2, 0, 1), 0.3); s.out = lerp(s.out || 0, clamp(Math.sqrt(this.sound.outLevel) * 1.5 - 0.12, 0, 1), 0.35); for (const [k, r] of this.ramps) { const p = clamp((performance.now() - r.t) / r.ms, 0, 1); s[k] = lerp(r.a, r.b, p); if (p >= 1) this.ramps.delete(k); } this.onFrame?.(); }
+  ramp(k, to, ms) { this.ramps.set(k, { a: this.screen.s[k], b: to, t: performance.now(), ms }); }
+  until(fn, timeout = Infinity) {
+    return new Promise((res, rej) => { const t0 = performance.now(); const step = () => { if (this.dead) { clearInterval(id); rej(new Stop()); return true; } if (this.skip) { this.skip = false; clearInterval(id); res('skip'); return true; } let r; try { r = fn(); } catch (e) { clearInterval(id); rej(e); return true; } if (r) { clearInterval(id); res(r); return true; } if (performance.now() - t0 >= timeout) { clearInterval(id); res(null); return true; } return false; }; const id = setInterval(step, 8); });
+  }
+  wait(ms) { return this.until(() => false, ms); }
+  async press(timeout) { const n = this.btn.presses; return this.until(() => this.btn.presses > n || (this.btn.down && 'down'), timeout); }
+  release(timeout) { return this.until(() => !this.btn.down, timeout); }
+  async hold(ms) { for (;;) { if (await this.until(() => this.btn.down) === 'skip') return; const r = await this.until(() => !this.btn.down || this.btn.held >= ms); if (r === 'skip' || this.btn.held >= ms) return; } }
+  say(o) { this.screen.set(o); }
+  /* spoken help: only for people who get stuck, or always if the tester switched it on */
+  stuck() { this.stuckCount = (this.stuckCount || 0) + 1; if (this.stuckCount === 2) this.log('help', 'spoken instructions switched on'); }
+  get speaks() { return this.opt.guide === 'always' || (this.opt.guide !== 'off' && (this.stuckCount || 0) >= 2); }
+  async tell(text) {
+    if (!this.speaks) return; this.told?.(text); const ss = window.speechSynthesis; if (!ss || !window.SpeechSynthesisUtterance) return;
+    let done = false; const u = new SpeechSynthesisUtterance(text.toLowerCase()); const v = ss.getVoices(); u.voice = v.find(x => /^Fred/.test(x.name)) || v.find(x => /^en/.test(x.lang)) || null; u.lang = 'en-US'; u.rate = 0.95; u.pitch = 0.8; u.volume = this.sound.volume; u.onend = u.onerror = () => { done = true; };
+    try { ss.cancel(); ss.speak(u); } catch { return; } await this.until(() => done, 1200 + text.length * 110).catch(() => {});
+  }
+  /* listens while somebody speaks and ends when they are done, however slow they are */
+  async capture({ startWithin = 3800, endAfter = 480, max = 6500, min = 650, holding = true } = {}) {
+    const A = this.sound, from = Math.max(0, A.count - Math.floor(A.ctx.sampleRate * 0.06)), t0 = performance.now(), limit = A.voiceLimit; let voiced = 0, last = 0, prev = t0;
+    const r = await this.until(() => { const t = performance.now(), dt = t - prev; prev = t; if (A.level > limit) { voiced += dt; last = t; } const spoke = voiced > 110;
+      if (holding && !this.btn.down) return 'released'; if (!spoke && t - t0 > startWithin) return 'silent'; if (spoke && t - last > endAfter && t - t0 > min) return 'done'; if (t - t0 > max) return 'max'; });
+    await this.wait(50); return { from, data: A.grab(from), spoke: voiced > 110, how: r, limit };
+  }
+  async card(main, sub = '', ms = 2600) { this.say({ main, sub, force: true, lamp: 0, head: '' }); await this.wait(ms); this.say({ main: '', sub: '' }); await this.wait(300); }
+  async off(ms = 900) { this.ramp('power', 0, ms); await this.wait(ms + 400); }
+  /* the last press is theirs: holding counts the stored seconds down to zero, and then it is really gone.
+     letting go pauses it, and without a press it deletes by itself. keys = the words on screen, wipe = what to empty */
+  async erase({ secs, keys, vars = {}, wipe, tell = 'hold the button to delete it' }) {
+    const A = this.sound, btn = this.btn, T = () => V('del.hold') * 1000, t0 = performance.now(); let left = secs, prev = t0, tick = 0, shown = null;
+    this.log('part', 'delete'); this.log('stored', secs.toFixed(1) + ' s of them');
+    this.onEdge = d => { A.click(d ? 'down' : 'up', undefined, { gain: 0.8 }); };
+    this.say({ head: 'STORED', main: '', sub: '', tone: 'amber', alert: false, glitch: 0, lamp: 0.15, lampLabel: 'HOLD', progress: -1, sig: 0, small: '', ray: false, force: true });
+    if (this.speaks || this.opt.guide === 'always') this.tell(tell);
+    const r = await this.until(() => {
+      const t = performance.now(), dt = t - prev; prev = t;
+      if (btn.down && t - btn.tDown > 120) { left = Math.max(0, left - secs * dt / T()); if (t - tick > 140) { tick = t; A.blip(lerp(240, 760, left / secs), 0.03, 0.035); } }
+      const now = btn.down ? 'down' : left < secs ? 'paused' : 'wait';
+      const main = now === 'down' ? left.toFixed(1) + ' SEC' : fill(V(keys.main), vars), sub = now === 'down' ? 'DELETING. KEEP HOLDING' : fill(V(keys.sub), { ...vars, n: left.toFixed(1) }) + (now === 'paused' ? '. HOLD AGAIN' : '');
+      if (main + sub !== shown) { shown = main + sub; this.say({ main, sub, lamp: btn.down ? 1 : 0.15, tone: 'amber' }); }
+      if (left <= 0) return 'held';
+      if (!btn.down && t - Math.max(t0, btn.tUp || 0) > V('del.wait') * 1000) return 'by itself';
+      return false;
+    });
+    try { wipe(); } catch {} A.wipe();
+    this.log('deleted', r === 'held' ? 'they held it away' : r === 'skip' ? 'skipped, deleted' : 'no press, it deleted by itself');
+    A.blip(180, 0.12, 0.05); this.say({ head: '', main: fill(V(keys.done), vars), sub: fill(V(keys.doneSub), vars), lamp: 0, lampLabel: '' });
+    if (btn.down) await this.release(4000); await this.wait(2600); this.say({ force: false });
+  }
+  async go() {
+    try { await this.piece.run(this); this.log('end', 'finished'); return 'finished'; }
+    catch (e) { if (e instanceof Stop) { this.log('end', 'stopped'); return 'stopped'; } this.log('error', e.message); console.error(e); return 'error: ' + e.message; }
+    finally { try { window.speechSynthesis?.cancel(); } catch {} clearInterval(this._tick); this.btn.active = false; this.btn.edge = null; this.btn.down = false; this.sound.stopAll(); this.sound.recOn = false; this.sound.wipe(); }
+  }
+  stop() { this.dead = true; }
+}
+window.PROTO = { glyphs: G, OneButton, Sound, Screen, Run, Stop, clamp, lerp, rand, pick, store, tune, V, fill, pieces: [], colors: { AMBER, GREEN, RED, DIM, WHITE } };
+})();
+
+</script>
+<script>/* skins.js */
+/* three looks, drawn by hand with code: a radio, a guard's monitor, a black and white computer */
+(() => {
+const { Screen, clamp, lerp, tune, V } = PROTO;
+tune.group('walkie', 'night post: type and colours (LAST CHANNEL)').group('radio', 'colours: radio (old LAST CHANNEL)').group('guard', 'colours: cam (DO NOT MOVE)').group('mac', 'colours: old mac (THE OTHER HAND)');
+tune.def('radio', 'radio.bg', { type: 'color', label: 'background', value: '#0c0b0c' }).def('radio', 'radio.ink', { type: 'color', label: 'lines + letters', value: '#e9e3d3' })
+  .def('radio', 'radio.red', { type: 'color', label: 'red', value: '#d8452e' }).def('radio', 'radio.alert', { type: 'color', label: 'background when it takes over', value: '#c23a27' })
+  .def('guard', 'guard.bg', { type: 'color', label: 'background', value: '#131712' }).def('guard', 'guard.ink', { type: 'color', label: 'lines + letters', value: '#a9b59d' })
+  .def('guard', 'guard.red', { type: 'color', label: 'red', value: '#c9402f' }).def('guard', 'guard.alert', { type: 'color', label: 'background in lockdown', value: '#b9c0ad' })
+  .def('walkie', 'walkie.bg', { type: 'color', label: 'the night', value: '#050506' }).def('walkie', 'walkie.ink', { type: 'color', label: 'lines + letters', value: '#d9d4c7' })
+  .def('walkie', 'walkie.red', { type: 'color', label: 'red', value: '#d8452e' }).def('walkie', 'walkie.lcd', { type: 'color', label: 'radio display light', value: '#c9b264' })
+  .def('walkie', 'walkie.phone', { type: 'color', label: 'phone screen', value: '#cfd9e8' }).def('walkie', 'walkie.torch', { type: 'color', label: 'torch at the end', value: '#f1d9a2' })
+  .def('mac', 'mac.bg', { type: 'color', label: 'paper', value: '#e6e6df' }).def('mac', 'mac.ink', { type: 'color', label: 'ink', value: '#141414' });
+const P = Screen.prototype, TAU = Math.PI * 2;
+let boil = 0;                                                   // lines get redrawn a little differently a few times a second
+const rnd = n => { const x = Math.sin(n * 127.1 + boil * 311.7) * 43758.5453; return x - Math.floor(x) - 0.5; };
+const still = n => { const x = Math.sin(n * 78.233) * 12543.21; return x - Math.floor(x) - 0.5; };
+function stroke(g, pts, w, amp, seed) { amp *= V('look.wobble'); g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => { const X = x + rnd(seed + i) * amp, Y = y + rnd(seed + i + 50) * amp; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke(); }
+function line(g, x1, y1, x2, y2, w = 1.5, amp = 1.6, seed = 1) { const n = Math.max(2, Math.round(Math.hypot(x2 - x1, y2 - y1) / 26)), pts = []; for (let i = 0; i <= n; i++) pts.push([lerp(x1, x2, i / n), lerp(y1, y2, i / n)]); stroke(g, pts, w, amp, seed); }
+function ring(g, x, y, r, w = 1.5, amp = 1.6, seed = 9, extra = 0.35) { const pts = [], n = 18; for (let i = 0; i <= n * (1 + extra / TAU); i++) { const a = i / n * TAU - 1.2, rr = r * (1 + 0.04 * Math.sin(i * 0.7 + seed)); pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); } stroke(g, pts, w, amp, seed); }
+function blob(g, x, y, r, seed = 3) { g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, rr = r + rnd(seed + i) * 2.4; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
+P.pix = function (str, x, y, sx, sy, col, align = 'left', wob = 0) {
+  const g = this.g, G = PROTO.glyphs, w = str.length * 6 * sx - sx; if (align === 'right') x -= w; if (align === 'center') x -= w / 2; x = Math.round(x); g.fillStyle = col; let n = 0;
+  for (const ch of str.toUpperCase()) { const gl = G[ch] || G['?'], dy = wob ? Math.round(still(n * 3.3 + str.length) * wob) : 0; for (let c = 0; c < 5; c++) { let b = gl[c]; for (let r = 0; b; r++, b >>= 1) if (b & 1) g.fillRect(x + c * sx, y + r * sy + dy, sx, sy); } x += 6 * sx; n++; }
+};
+/* breaks a line where it reads best: after a full stop if there is one, otherwise into lines of about the same length */
+const words = (str, max) => {
+  const sent = str.split(/(?<=[.?!])\s+/); if (sent.length > 1 && sent.length <= 3 && sent.every(x => x.length <= 16)) return sent;
+  const w = str.split(' '); if (max <= 1 || w.length <= 1) return [str]; if (w.length <= max) return w;
+  let best = null; const cost = ls => { const L = ls.map(l => l.length), avg = L.reduce((a, b) => a + b, 0) / L.length; return L.reduce((a, x) => a + (x - avg) ** 2, 0); };
+  const go = (i, left, acc) => { if (left === 1) { const ls = [...acc, w.slice(i).join(' ')], c = cost(ls); if (!best || c < best.c) best = { c, ls }; return; } for (let j = i + 1; j <= w.length - left + 1; j++) go(j, left - 1, [...acc, w.slice(i, j).join(' ')]); };
+  go(0, max, []); return best.ls;
+};
+/* heavy squeezed type, every line pulled to the same width */
+P.title = function (str, x, y, w, h, col) {
+  const g = this.g; if (str === '_____') { g.strokeStyle = col; line(g, x, y + h - 12, x + w * 0.8, y + h - 22, 5, 3, 31); return; }
+  const n = str.length < 9 ? 1 : str.length < 20 ? 2 : 3, ls = words(str, Math.min(n, str.split(' ').length)), total = ls.reduce((a, l) => a + 1 / Math.max(5, l.length) ** 0.45, 0); let yy = y;
+  g.fillStyle = col; g.textBaseline = 'alphabetic';
+  ls.forEach(l => { const hh = Math.min(ls.length === 1 ? 150 : 118, h * (1 / Math.max(5, l.length) ** 0.45) / total), px = hh * 1.28; g.font = `900 ${px}px "Times New Roman", Times, serif`; const m = g.measureText(l).width, sx = clamp(w / m, 0.2, 1.25); g.save(); g.translate(x, yy + hh * 0.93); g.scale(sx, 1); g.fillText(l, 0, 0); g.restore(); yy += hh; });
+};
+const clock = (s, from = 0) => { const e = from + Math.floor((performance.now() - s.t0) / 1000), z = n => String(n).padStart(2, '0'); return z(Math.floor(e / 3600)) + ':' + z(Math.floor(e / 60) % 60) + ':' + z(e % 60); };
+
+const SKINS = {
+  /* LAST CHANNEL v5: a post at night. black, a walkie-talkie in your hand, your own phone, a torch at the end */
+  walkie(s, W, H) {
+    const g = this.g, bg = V('walkie.bg'), ink = V('walkie.ink'), red = V('walkie.red'), lcd = V('walkie.lcd'), full = s.mode === 'full', now = performance.now();
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const fl = clamp(s.flash || 0, 0, 1), on = clamp(s.lcd || 0, 0, 1), dark = !!s.lcdOff;
+    if (fl > 0.01) { const gr = g.createRadialGradient(W * 0.6, H * 0.42, 8, W * 0.6, H * 0.42, 430); gr.addColorStop(0, V('walkie.torch')); gr.addColorStop(1, bg); g.globalAlpha = fl; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+    const txt = fl > 0.45 ? bg : ink;
+    if (full && s.phone) {                                  // your own phone: the only light around you, it lights your hand
+      const x = 50, y = 112, w = 100, h = 196, pc = V('walkie.phone'), glow = 0.78 + Math.sin(now / 300) * 0.04;
+      const sp = g.createRadialGradient(x + w / 2, y + h / 2, 10, x + w / 2, y + h / 2, 190); sp.addColorStop(0, pc); sp.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = 0.16; g.fillStyle = sp; g.fillRect(0, 0, 300, H); g.globalAlpha = 1;
+      const rr = (x0, y0, ww, hh, r) => { g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + ww, y0, x0 + ww, y0 + hh, r); g.arcTo(x0 + ww, y0 + hh, x0, y0 + hh, r); g.arcTo(x0, y0 + hh, x0, y0, r); g.arcTo(x0, y0, x0 + ww, y0, r); g.closePath(); };
+      g.globalAlpha = glow; g.fillStyle = pc; rr(x + 5, y + 5, w - 10, h - 10, 11); g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = ink; g.lineWidth = 2; rr(x, y, w, h, 15); g.stroke(); g.fillStyle = '#20242b'; g.globalAlpha = 0.85; rr(x + w / 2 - 16, y + 9, 32, 7, 3.5); g.fill(); g.globalAlpha = 1;
+      const e = Math.max(0, Math.floor((now - (s.callT0 || now)) / 1000));
+      g.fillStyle = '#20242b'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      g.font = '500 11px -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, sans-serif'; g.fillText(s.phone === 'CALLING' ? 'calling…' : s.phone.toLowerCase(), x + w / 2, y + 52);
+      g.font = '300 15px -apple-system, "SF Pro Display", "Helvetica Neue", Helvetica, sans-serif'; g.fillText('00:' + String(e).padStart(2, '0'), x + w / 2, y + 74);
+      g.globalAlpha = 0.25; for (const cx of [x + 28, x + w / 2, x + w - 28]) { g.beginPath(); g.arc(cx, y + 122, 9, 0, TAU); g.fill(); } g.globalAlpha = 1;
+      g.fillStyle = red; g.beginPath(); g.arc(x + w / 2, y + h - 40, 13, 0, TAU); g.fill(); g.strokeStyle = pc; g.lineWidth = 2.2; g.beginPath(); g.arc(x + w / 2, y + h - 34, 7, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); g.textAlign = 'left';
+    }
+    if (full && s.clock) this.walkieRadio(s, on, dark, ink, red, lcd, bg);         // no radio on the end card
+    // words, only when it has to say something
+    let yy = full ? 30 : 60;
+    if (s.main) yy = this.titleType(s.main, 24, yy, full ? 380 : 430, s.main.length < 9 ? 120 : 220, s.tone === 'red' ? red : txt, full && !s.phone && s.clock ? 282 : 430) + 10;
+    if (s.sub) this.subType(s.sub, 26, full ? (s.main ? yy : 60) : 240, full ? 380 : 430, txt, red, full && !s.phone && s.clock ? 280 : 430);
+    if (!full) this.dot(s, W / 2, H - 44, 14, red, ink);
+  },
+  /* LAST CHANNEL, up to version 4.1 */
+  radio(s, W, H) {
+    const g = this.g, hot = s.alert, bg = hot ? V('radio.alert') : V('radio.bg'), ink = hot ? V('radio.bg') : V('radio.ink'), red = hot ? V('radio.bg') : V('radio.red'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    this.hist = this.hist || new Array(64).fill(0); this.hist.push(s.input); this.hist.shift();
+    if (s.mode === 'full') {
+      g.strokeStyle = ink; line(g, 24, 42, 462, 39, 1.5, 1.4, 2); let k = 0; for (let x = 34; x < 460; x += 13 + still(x) * 3) { line(g, x, 41, x + still(x + 1) * 2, k % 4 ? 35 : 27, 1.2, 0.8, x); if (k % 4 === 0) this.pix(String(88 + k), x - 5, 12, 1, 1, ink, 'left', 2); k++; }
+      g.strokeStyle = red; const nx = lerp(46, 440, s.sig) + rnd(5) * (2 + s.glitch * 14); line(g, nx, 10, nx + 3, 60, 2.5, 1.5, 77);
+    }
+    this.ohist = this.ohist || new Array(90).fill(0); this.ohist.push(s.out || 0); this.ohist.shift();
+    if (!s.main && s.mode === 'full') {                     // nothing to read: you see what is on the channel, like a pen on a drum
+      g.strokeStyle = ink; g.globalAlpha = 0.9; stroke(g, this.ohist.map((v, i) => [24 + i * 4.86, 150 + (i % 2 ? 1 : -1) * v * (40 + still(i) * 30) + still(i * 5) * 2]), 1.6, 1.2, 90); g.globalAlpha = 1;
+      g.strokeStyle = red; line(g, 456, 150 - (s.out || 0) * 60, 456, 150 + (s.out || 0) * 60, 2.5, 1, 91);
+    }
+    if (s.main) this.title(s.main, 24, s.mode === 'full' ? 70 : 60, s.main.length < 5 ? 250 : 430, s.main.length < 9 ? 112 : s.main.includes(' ') ? 168 : 150, s.tone === 'red' && !hot ? red : ink);
+    if (s.sub) { const sc = s.sub.length > 34 ? 1 : 2, w = s.sub.length * 6 * sc; this.pix(s.sub, 458, 251, sc, sc, ink, 'right', 2); g.strokeStyle = red; line(g, 458 - w, 251 + 9 * sc, 455, 249 + 9 * sc, 2, 2, 15); }
+    if (s.progress >= 0) { g.strokeStyle = ink; line(g, 24, 244, 24 + 190 * clamp(s.progress, 0.01, 1), 241, 4, 2.2, 41); }
+    if (s.mode !== 'full') return this.dot(s, W / 2, H - 44, 14, red, ink);
+    this.dot(s, 62, 312, 27, red, ink); if (s.lampLabel) this.pix(s.lampLabel, 104, 338, 1, 1, ink, 'left', 2);
+    g.strokeStyle = ink; stroke(g, this.hist.map((v, i) => [104 + i * 3.4, 312 - (i % 2 ? 1 : -1) * v * 30]), 1.4, 1.2, 60);
+    s.log.slice(-4).forEach((l, i) => this.pix(l.t, 348 + Math.round(still(i + l.t.length) * 7), 286 + i * 13, 1, 1, ink, 'left', 2)); this.pix(clock(s).slice(3), 458, 340, 1, 1, red, 'right');
+  },
+  /* DO NOT MOVE */
+  guard(s, W, H) {
+    const g = this.g, on = s.alert, bg = on ? V('guard.alert') : V('guard.bg'), ink = on ? V('guard.bg') : V('guard.ink'), red = V('guard.red'); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.strokeStyle = ink;
+    if (s.mode === 'full') {                     // the clock is the real time: it is now, it is here
+      this.pix('CAM 2', 24, 22, 2, 3, ink); const now = new Date(), z = n => String(n).padStart(2, '0'); this.pix(z(now.getHours()) + ':' + z(now.getMinutes()) + ':' + z(now.getSeconds()), 24, 52, 2, 2, ink); this.pix(z(now.getDate()) + '.' + z(now.getMonth() + 1) + '.' + now.getFullYear(), 128, 58, 1, 1, ink); if (s.head && s.head !== 'NORMAL') this.pix(s.head, 24, 76, 1, 1, ink, 'left', 1);
+      if (Math.floor(performance.now() / 1100) % 2) { g.fillStyle = red; blob(g, 440, 30, 6, 4); } this.pix('REC', 426, 26, 1, 1, ink, 'right');
+      // the room, seen from above
+      const L = 228, T = 62, R = 452, B = 226; line(g, L, T, R, T + 2, 2.4, 1.6, 1); line(g, R, T + 2, R - 2, B, 2.4, 1.6, 2); line(g, R - 2, B, L, B + 1, 2.4, 1.6, 3); line(g, L, B + 1, L, 168, 2.4, 1.6, 4); line(g, L, 118, L, T, 2.4, 1.6, 5); line(g, L, 168, L + 34, 190, 1.4, 1.4, 6);
+      line(g, 392, 84, 436, 85, 1.4, 1.4, 7); line(g, 436, 85, 435, 106, 1.4, 1.4, 8); line(g, 392, 84, 391, 105, 1.4, 1.4, 9); line(g, 391, 105, 435, 106, 1.4, 1.4, 10);
+      const yx = 356, yy = 150; ring(g, yx, yy, 11, 2, 1.4, 22); this.pix('YOU', yx - 8, yy + 18, 1, 1, ink, 'left', 1);
+      // it is never drawn, the paper only gets darker where it is. up on the map = in front of you
+      if (s.sig > 0.02) {
+        const k = 19, mx = yx + s.vx * k, my = yy + s.vz * k, n = Math.round(8 + s.sig * 46), r = lerp(50, 16, s.sig);
+        g.save(); g.beginPath(); g.rect(176, 44, 296, 204); g.clip(); g.strokeStyle = ink; g.globalAlpha = 0.55;
+        for (let i = 0; i < n; i++) { const a = (still(i * 7.1) + 0.5) * TAU, d = Math.sqrt(still(i * 3.3) + 0.5) * r, x = mx + Math.cos(a) * d, y = my + Math.sin(a) * d * 0.8; line(g, x - 6, y + 7, x + 7, y - 8, 1.1, 1.2, i + 100); }
+        g.restore(); g.globalAlpha = 1;
+      }
+      if (s.ray) { g.strokeStyle = red; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; line(g, yx + Math.cos(a) * 18, yy + Math.sin(a) * 18, yx + Math.cos(a) * (30 + still(i) * 14), yy + Math.sin(a) * (30 + still(i) * 14), 2, 2, i + 400); } }
+    }
+    const col = on && (s.tone === 'red' || /^(HOLD|UNSEALED|PERSONS)/.test(s.main)) ? red : ink;
+    if (s.main) { const sx = s.main.length > 26 ? 2 : s.main.length > 14 ? 3 : 4, m = this.wrap(s.main, sx, 430).out, lh = sx * 13; m.forEach((l, i) => this.pix(l, 24, (s.mode === 'full' ? 322 : 220) - (m.length - i) * lh + 6, sx, Math.round(sx * 1.6), col, 'left', sx)); }
+    if (s.sub) this.pix(s.sub, 26, s.mode === 'full' ? 330 : 240, s.sub.length > 34 ? 1 : 2, 2, ink, 'left', 1);
+    if (s.progress >= 0) { g.strokeStyle = ink; const k = Math.round(clamp(s.progress, 0, 1) * 20); for (let i = 0; i < k; i++) line(g, 26 + i * 10, 246 + still(i) * 3, 29 + i * 10, 234, 2.4, 1, i + 600); }
+    const seal = /^SEAL (\d+)/.exec(s.small || ''); if (seal && s.mode === 'full') { this.pix('SEAL', 24, 100, 1, 1, ink); const k = Math.round(+seal[1] / 10); for (let i = 0; i < k; i++) { g.strokeStyle = k < 5 ? red : ink; line(g, 54 + i * 9, 109, 57 + i * 9, 96, 2, 1, i + 700); } }
+    if (s.mode === 'full') this.dot(s, 428, 300, 24, red, ink); else this.dot(s, W / 2, H - 44, 14, red, ink);
+  },
+  /* THE OTHER HAND */
+  mac(s, W, H) {
+    const g = this.g, inv = s.alert, bg = inv ? V('mac.ink') : V('mac.bg'), ink = inv ? V('mac.bg') : V('mac.ink'); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.strokeStyle = g.fillStyle = ink;
+    if (s.mode === 'full') {
+      g.fillRect(14, 12, 452, 1); for (let i = 0; i < 6; i++) g.fillRect(17, 16 + i * 3, 446, 1); g.fillRect(14, 12, 1, 220); g.fillRect(465, 12, 1, 220); g.fillRect(14, 34, 452, 1); g.fillRect(14, 231, 452, 2); g.fillRect(466, 14, 2, 219);
+      const t = (s.head || 'HAND').toLowerCase(), tw = t.length * 6 + 16; g.fillStyle = bg; g.fillRect(240 - tw / 2, 14, tw, 19); g.fillRect(24, 15, 15, 17); g.strokeRect(26.5, 18.5, 10, 10); this.pix(t, 240, 20, 1, 1, ink, 'center');
+      // every press is a stroke on the tally. yours lean one way, the other ones lean the other way
+      const tl = s.tally || []; tl.slice(-75).forEach((k, i) => { const grp = Math.floor(i / 5), x = 34 + (grp % 5) * 48 + (i % 5) * 8, y = 60 + Math.floor(grp / 5) * 56, lean = k === 'me' ? 4 : -4; g.strokeStyle = ink; if (i % 5 === 4) line(g, x - 36, y + 30, x + 2, y + 4, 2.2, 1.4, i + 20); else { line(g, x + lean, y, x - lean * 0.6, y + 34, k === 'late' || k === 'unknown' ? 1 : 2.2, 1.4, i + 20); if (k === 'unknown') line(g, x - 5, y + 14, x + 6, y + 20, 1, 1, i + 300); } });
+      // after the swap the other hand is the solid one and yours is only dashes
+      if (s.swap) { this.hand(344, 48, 1.72, 0, 1, ink, 0.45, true); this.hand(352, 52, 1.72, s.lamp, -1, ink, 1, false); }
+      else { this.hand(344, 48, 1.72, s.lamp, 1, ink); if (s.ghost) this.hand(352, 52, 1.72, s.lamp > 0.5 ? 0.3 : 0, -1, ink, s.ghost); }
+    }
+    const say = s.main || s.sub, small = s.main ? s.sub : ''; if (say) { const big = s.mode === 'full'; g.fillStyle = bg; if (big) { g.fillRect(40, 246, 400, 96); g.strokeStyle = ink; g.lineWidth = 1; g.strokeRect(40.5, 246.5, 399, 95); g.lineWidth = 3; g.strokeRect(45.5, 251.5, 389, 85); } const wide = big ? 372 : 440; let sc = this.fit(say, wide, 1, small ? [3, 2] : [4, 3]); if (sc.lines.length > 1) sc = this.fit(say, wide, 2, small ? [2] : [3, 2]); const hh = sc.lines.length * sc.sc * 10 + (small ? 18 : 0), top = big ? 296 - hh / 2 : 150; sc.lines.forEach((l, i) => this.pix(l, big ? 60 : 24, top + i * sc.sc * 10, sc.sc, sc.sc, ink)); if (small) { const k = small.length > 29 ? 1 : 2; this.pix(small, big ? 60 : 24, top + hh - 12, k, k, ink); } }
+    if (s.mode !== 'full') this.dot(s, W / 2, H - 44, 14, ink, ink);
+  }
+};
+
+/* ---------- LAST CHANNEL v5: type ----------
+   the font study (on the board): every one of these was tried on the same screens. they are all on this Mac, so it works offline.
+   [label, weight, family, cap height as part of the font size] */
+const TITLE = {
+  din: ['DIN Condensed (final)', '700', '"DIN Condensed", "DIN Alternate", "Arial Narrow", sans-serif', 0.7],
+  dinalt: ['DIN Alternate', '700', '"DIN Alternate", "Arial Narrow", sans-serif', 0.71],
+  times: ['Times New Roman, squeezed (v1 to v4.1)', '900', '"Times New Roman", Times, serif', 0.66],
+  impact: ['Impact', '400', 'Impact, sans-serif', 0.79],
+  futura: ['Futura Condensed ExtraBold', '800', 'Futura, sans-serif', 0.72, 'condensed'],
+  avenir: ['Avenir Next Condensed Heavy', '800', '"Avenir Next Condensed", "Avenir Next", sans-serif', 0.71],
+  narrow: ['Arial Narrow Bold', '700', '"Arial Narrow", Arial, sans-serif', 0.72],
+  courier: ['Courier New Bold', '700', '"Courier New", Courier, monospace', 0.58],
+  typewriter: ['American Typewriter Condensed', '700', '"American Typewriter", serif', 0.68, 'condensed'],
+  rockwell: ['Rockwell Bold', '700', 'Rockwell, serif', 0.7],
+  copperplate: ['Copperplate Bold', '700', 'Copperplate, serif', 0.72],
+  gill: ['Gill Sans Bold', '700', '"Gill Sans", sans-serif', 0.68],
+  menlo: ['Menlo Bold', '700', 'Menlo, monospace', 0.73],
+  phosphate: ['Phosphate', '400', 'Phosphate, sans-serif', 0.72]
+};
+const SMALL = {
+  typewriter: ['American Typewriter (final)', '400 {px}px "American Typewriter", "Courier New", serif'],
+  pixel: ['pixel letters (v1 to v5)', ''],
+  din: ['DIN Alternate', '700 {px}px "DIN Alternate", "Arial Narrow", sans-serif'],
+  courier: ['Courier New', '400 {px}px "Courier New", Courier, monospace'],
+  menlo: ['Menlo', '400 {px}px Menlo, monospace']
+};
+tune.def('walkie', 'walkie.font', { type: 'select', label: 'big words: font', value: 'din', options: Object.entries(TITLE).map(([k, v]) => [k, v[0]]) })
+  .def('walkie', 'walkie.small', { type: 'select', label: 'small words: font', value: 'typewriter', options: Object.entries(SMALL).map(([k, v]) => [k, v[0]]) })
+  .def('walkie', 'walkie.digits', { type: 'select', label: 'radio display numbers', value: 'seg', options: [['seg', 'LCD segments (final)'], ['pixel', 'pixel letters (v5)']] });
+/* big words: lines broken where they read best, each line as big as it can be, squeezed a little only if it has to */
+P.titleType = function (str, x, y, w, maxH, col, low = w) {       // low: the width left for lines that reach down to the radio
+  const g = this.g, f = TITLE[V('walkie.font')] || TITLE.din, n = str.length < 9 ? 1 : str.length < 20 ? 2 : 3, ls = words(str, Math.min(n, str.split(' ').length));
+  let yy = y; g.fillStyle = col; g.textBaseline = 'alphabetic';
+  const font = px => { g.font = `${f[4] ? f[4] + ' ' : ''}${f[1]} ${px}px ${f[2]}`; if ('fontStretch' in g) g.fontStretch = f[4] || 'normal'; };      // condensed faces live inside their family
+  for (const l of ls) {
+    let cap = Math.min(ls.length === 1 ? 96 : 66, maxH / ls.length * 0.76), px = cap / f[3]; font(px);
+    const lw = yy + cap > 182 ? low : w; let m = g.measureText(l).width, sx = 1; if (m > lw) { sx = Math.max(0.78, lw / m); if (m * sx > lw) { px *= lw / (m * sx); cap = px * f[3]; font(px); m = g.measureText(l).width; } }
+    g.save(); g.translate(x, yy + cap); g.scale(sx, 1); g.fillText(l, 0, 0); g.restore(); yy += cap * 1.32;
+  }
+  if ('fontStretch' in g) g.fontStretch = 'normal';
+  return yy;
+};
+/* small words: typed, like an order on paper. a red hand-drawn line under them */
+P.subType = function (str, x, y, w, col, red, low = w) {          // low: the width left once the words reach down to the radio
+  const g = this.g, k = V('walkie.small'), f = SMALL[k] || SMALL.typewriter, lw = y + 14 > 182 ? low : w;
+  if (k === 'pixel') { const sc = str.length > 24 ? 1 : 2; this.pix(str, x, y, sc, sc, col, 'left', 1); g.strokeStyle = red; line(g, x, y + 9 * sc + 3, x + str.length * 6 * sc, y + 9 * sc + 1, 2, 2, 15); return; }
+  const px = str.length > 34 ? 13 : str.length > 20 ? 15 : 19, font = p => { g.font = f[1].replace('{px}', p); }; font(px);
+  const i = str.indexOf('. '); let ls = i > 0 ? [str.slice(0, i + 1), str.slice(i + 2)] : [str];      // two sentences = two lines, like two typed lines
+  if (ls.length === 1 && g.measureText(str).width > lw) ls = words(str, 2);
+  let p = px; while (ls.some(l => (font(p), g.measureText(l).width > lw)) && p > 9) p -= 0.5; font(p);
+  g.fillStyle = col; g.textBaseline = 'top'; ls.forEach((l, i) => g.fillText(l, x, y + i * (p + 5))); g.textBaseline = 'alphabetic';
+  const m = g.measureText(ls.at(-1)).width, yl = y + (ls.length - 1) * (p + 5) + p + 5;
+  g.strokeStyle = red; line(g, x, yl, x + m, yl - 2, 2, 2, 15);
+};
+/* LCD numbers: seven bars each, the unlit bars still faintly there like on a real display */
+const SEGS = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g' };
+P.seg7 = function (str, x, y, h, col, ghost) {
+  const g = this.g, w = h * 0.5, t = Math.max(1.5, h * 0.105), sk = h * 0.07, hy = h / 2;
+  const bar = (x1, y1, x2, y2) => { const sx = (yy, xx) => xx + (1 - yy / h) * sk; g.beginPath(); if (y1 === y2) { g.moveTo(sx(y1, x1 + t * 0.5), y + y1); g.lineTo(sx(y1, x1 + t), y + y1 - t / 2); g.lineTo(sx(y1, x2 - t), y + y1 - t / 2); g.lineTo(sx(y1, x2 - t * 0.5), y + y1); g.lineTo(sx(y1, x2 - t), y + y1 + t / 2); g.lineTo(sx(y1, x1 + t), y + y1 + t / 2); } else { g.moveTo(sx(y1 + t * 0.5, x1), y + y1 + t * 0.5); g.lineTo(sx(y1 + t, x1 + t / 2), y + y1 + t); g.lineTo(sx(y2 - t, x1 + t / 2), y + y2 - t); g.lineTo(sx(y2 - t * 0.5, x1), y + y2 - t * 0.5); g.lineTo(sx(y2 - t, x1 - t / 2), y + y2 - t); g.lineTo(sx(y1 + t, x1 - t / 2), y + y1 + t); } g.closePath(); g.fill(); };
+  for (const ch of str) {
+    if (ch === ':') { g.fillStyle = col; for (const yy of [h * 0.32, h * 0.7]) g.fillRect(x + w * 0.12 + (1 - yy / h) * sk, y + yy - t / 2, t, t); x += w * 0.5; continue; }
+    const on = SEGS[ch] || '', P2 = { a: [0, 0, w, 0], b: [w, 0, w, hy], c: [w, hy, w, h], d: [0, h, w, h], e: [0, hy, 0, h], f: [0, 0, 0, hy], g: [0, hy, w, hy] };
+    for (const k in P2) { g.fillStyle = col; g.globalAlpha = on.includes(k) ? 1 : ghost; const [x1, y1, x2, y2] = P2[k]; bar(x + x1, y1, x + x2, y2); } g.globalAlpha = 1; x += w + t * 2.3;
+  }
+};
+/* the walkie-talkie in your hand: you only really see it when you press, the display lights up your hand */
+P.walkieRadio = function (s, on, dark, ink, red, lcd, bg) {
+  const g = this.g, lx = 328, ly = 214, lw = 112, lh = 52, nb = !!s.lcdDark, a = dark ? 0.06 : nb ? 0.1 + on * 0.62 : 0.28 + on * 0.5;      // nb: version B, no backlight = you see nothing
+  if (!dark && on > 0.02) { const gr = g.createRadialGradient(lx + lw / 2, ly + lh / 2, 6, lx + lw / 2, ly + lh / 2, 170); gr.addColorStop(0, lcd); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = 0.2 * on; g.fillStyle = gr; g.fillRect(150, 40, 330, 320); g.globalAlpha = 1; }
+  g.globalAlpha = a; g.strokeStyle = ink;
+  line(g, 316, 376, 316, 206, 2, 1.2, 501); line(g, 326, 196, 442, 195, 2, 1.2, 502); line(g, 452, 206, 453, 376, 2, 1.2, 503); line(g, 316, 206, 326, 196, 2, 0.6, 504); line(g, 442, 195, 452, 206, 2, 0.6, 505);
+  line(g, 430, 196, 433, 104, 7, 1, 506); line(g, 343, 196, 343, 183, 8, 0.6, 507); line(g, 361, 196, 361, 187, 6, 0.6, 508);
+  g.strokeStyle = s.lamp > 0.5 ? red : ink; g.globalAlpha = s.lamp > 0.5 ? 1 : a; line(g, 311, 232, 311, 276, 6, 0.5, 509); g.globalAlpha = a; g.strokeStyle = ink;
+  g.fillStyle = ink; for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) { g.beginPath(); g.arc(338 + c * 11.5 + (r % 2) * 5, 318 + r * 13, 2.1, 0, TAU); g.fill(); }
+  line(g, 333, 280, 437, 279, 1, 1, 520); line(g, 437, 279, 436, 300, 1, 1, 521); line(g, 436, 300, 332, 301, 1, 1, 522); line(g, 332, 301, 333, 280, 1, 1, 523);       // the tape label with the frequencies
+  for (let i = 0; i < 3; i++) line(g, 338, 285 + i * 5, 338 + 40 + still(i + 3) * 40, 285 + i * 5 + still(i) * 2, 0.8, 1.6, 530 + i);
+  g.globalAlpha = 1;
+  if (dark) return;
+  if (nb && on < 0.02) { g.globalAlpha = a; g.strokeStyle = ink; line(g, lx - 2, ly - 2, lx + lw + 2, ly - 2, 1.4, 0.5, 540); line(g, lx + lw + 2, ly - 2, lx + lw + 2, ly + lh + 2, 1.4, 0.5, 541); line(g, lx + lw + 2, ly + lh + 2, lx - 2, ly + lh + 2, 1.4, 0.5, 542); line(g, lx - 2, ly + lh + 2, lx - 2, ly - 2, 1.4, 0.5, 543); g.globalAlpha = 1; return; }
+  g.globalAlpha = nb ? on * 0.92 : 0.08 + on * 0.86; g.fillStyle = lcd; g.fillRect(lx, ly, lw, lh); g.globalAlpha = nb ? on : 0.45 + on * 0.55;
+  const lt = on > 0.4 ? bg : lcd; g.fillStyle = lt;
+  g.font = '700 9px "DIN Alternate", "Arial Narrow", sans-serif'; g.textBaseline = 'top'; g.fillText('CH ' + (s.ch || '1'), lx + 6, ly + 5); if (s.tx) { g.textAlign = 'right'; g.fillText(s.tx, lx + lw - 6, ly + 5); g.textAlign = 'left'; } g.textBaseline = 'alphabetic';
+  g.strokeStyle = lt; g.lineWidth = 1; g.strokeRect(lx + lw - 42, ly + 5.5, 12, 6); g.fillRect(lx + lw - 30, ly + 7, 1.5, 3); g.fillRect(lx + lw - 41, ly + 6.5, 7, 4);
+  if (s.clock) { if (V('walkie.digits') === 'pixel') this.pix(s.clock, lx + 6, ly + 20, 2, 3, lt); else this.seg7(s.clock, lx + 8, ly + 21, 22, lt, 0.055); }
+  for (let i = 0; i < 4; i++) { const hh = 4 + i * 3; if ((s.sig || 0) > i / 4 + 0.01) g.fillRect(lx + lw - 24 + i * 5, ly + lh - 6 - hh, 3, hh); else g.fillRect(lx + lw - 24 + i * 5, ly + lh - 7, 3, 1); }
+  g.globalAlpha = a; g.strokeStyle = ink; line(g, lx - 2, ly - 2, lx + lw + 2, ly - 2, 1.4, 0.5, 540); line(g, lx + lw + 2, ly - 2, lx + lw + 2, ly + lh + 2, 1.4, 0.5, 541); line(g, lx + lw + 2, ly + lh + 2, lx - 2, ly + lh + 2, 1.4, 0.5, 542); line(g, lx - 2, ly + lh + 2, lx - 2, ly - 2, 1.4, 0.5, 543); g.globalAlpha = 1;
+};
+P.dot = function (s, x, y, r, fill, ink) { const g = this.g, v = clamp(s.lamp, 0, 1); if (v > 0.05) { g.globalAlpha = v; g.fillStyle = fill; blob(g, x, y, r - 5, 8); g.globalAlpha = 1; } g.strokeStyle = ink; ring(g, x, y, r, 1.8, 1.4, 12); if (r > 18) ring(g, x + 1, y, r + 6, 1.1, 1.6, 18, 0.8); };
+const HAND = [[28, 104], [27, 78], [19, 66], [7, 55], [3, 46], [9, 41], [18, 47], [30, 59], [29, 36], [28, 19], [33, 13], [38, 18], [40, 47], [41, 24], [43, 7], [48, 3], [52, 8], [52, 46], [55, 26], [58, 12], [63, 10], [66, 16], [63, 50], [68, 37], [72, 29], [77, 30], [77, 38], [73, 62], [70, 82], [68, 104]];
+P.hand = function (x, y, k, fill, dir, ink, alpha = 1, dashed = dir < 0) {
+  const g = this.g, pts = HAND.map(([a, b], i) => [x + (dir > 0 ? a : 80 - a) * k * 0.95 - 20 + rnd(i + dir * 40) * 1.2, y + b * k + rnd(i + 90) * 1.2]); g.save(); g.beginPath(); pts.forEach(([a, b], i) => { if (!i) g.moveTo(a, b); else { const p = pts[i - 1]; g.quadraticCurveTo(p[0], p[1], (p[0] + a) / 2, (p[1] + b) / 2); } });
+  if (fill > 0.05) { g.save(); g.clip(); g.fillStyle = ink; const st = fill > 0.6 ? 2 : fill > 0.25 ? 3 : 4; for (let yy = Math.floor(y); yy < y + 110 * k; yy += st) for (let xx = Math.floor(x) - 24 + (Math.floor(yy / st) % 2) * (st - 1); xx < x + 90 * k; xx += st) g.fillRect(xx, yy, 1, 1); g.restore(); }
+  g.globalAlpha = 1; g.strokeStyle = ink; g.lineWidth = dashed ? 1.6 : 2.4; g.lineJoin = 'round'; if (dashed || alpha < 1) g.setLineDash([2 + alpha * 8, Math.max(1.5, 7 - alpha * 6)]); g.stroke(); g.restore();
+};
+const LOOK = { walkie: [0.12, 0.075, 0.05], radio: [0.16, 0.06, 0.045], guard: [0.26, 0.13, 0.03], mac: [0.07, 0.025, 0.015] };
+P.paint = function () {
+  boil = Math.floor(performance.now() / (this.calm ? 1200 : 260)) % 4; const s = this.s, g = this.g; g.lineWidth = 1; g.setLineDash([]);
+  if (s.mode === 'none' && !s.force) { g.fillStyle = '#060505'; g.fillRect(0, 0, this.W, this.H); if (s.lamp > 0.02) this.dot(s, this.W / 2, this.H / 2, 11, '#d8452e', '#3a3230'); return; }
+  (SKINS[s.skin] || SKINS.radio).call(this, s, this.W, this.H);
+};
+P.look = function () { const l = LOOK[this.s.skin] || LOOK.radio; return [l[0] * V('look.scan'), l[1] * V('look.noise'), l[2] * V('look.bloom')]; };
+})();
+
+</script>
+<script>/* last-channel.js */
+/* LAST CHANNEL, version 5: a night on post. at 04:00 somebody should come and take over. nobody comes.
+   it happened to me 2 years ago in the army: 04:00 to 04:53 alone at a post in the pitch dark, 1 km from anyone,
+   next to no man's land. nobody answered the line to base, my own phone, or the emergency radio. you can't leave
+   before someone signs the post over, or it's military court. at 04:40 the radio said something i couldn't understand.
+   i answered. silence. at 04:53 they came.
+   the one button is the radio: hold to talk, let go to listen (and for the phone calls: hold to keep calling). */
+(() => {
+const { lerp, rand, clamp, pick, tune, V, fill } = PROTO;
+/* live variables (change them on the test page, in their own window, or with V while it runs) */
+tune.group('lc', 'LAST CHANNEL').group('lc.text', 'LAST CHANNEL: words on screen');
+tune.def('lc', 'lc.minute', { label: 'one minute of the night takes', unit: 's', min: 0.5, max: 8, step: 0.1, value: 2.4 })
+  .def('lc', 'lc.sidetone', { label: 'hear yourself on the radio', unit: '×', min: 0, max: 1.5, step: 0.05, value: 0.85 })
+  .def('lc', 'lc.wind', { label: 'wind', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
+  .def('lc', 'lc.rings', { label: 'rings before the call drops', unit: '', min: 2, max: 12, step: 1, value: 5 })
+  .def('lc', 'lc.heart', { label: 'heartbeat (0 = off)', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
+  .def('lc', 'lc.voice', { label: 'the answer at 04:40, loudness', unit: '×', min: 0.2, max: 2.5, step: 0.05, value: 1 })
+  .def('lc', 'lc.disguise', { label: 'the answer, how broken', unit: '×', min: 0, max: 1.3, step: 0.05, value: 1 })
+  .def('lc', 'lc.silence', { label: 'empty silence after you answer', unit: 's', min: 1, max: 20, step: 0.5, value: 6 })
+  .def('lc', 'lc.steps', { label: 'footsteps of the relief', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
+  .def('lc.text', 'lc.t.title', { type: 'text', label: 'title card', value: 'LAST CHANNEL' })
+  .def('lc.text', 'lc.t.relief', { type: 'text', label: 'start: when the relief comes', value: 'YOUR RELIEF COMES AT 04:00' })
+  .def('lc.text', 'lc.t.rule', { type: 'text', label: 'start: the rule', value: 'YOU DO NOT LEAVE THE POST' })
+  .def('lc.text', 'lc.t.ruleSub', { type: 'text', label: 'start: the rule, small', value: 'NOT UNTIL SOMEONE SIGNS IT OVER' })
+  .def('lc.text', 'lc.t.check', { type: 'text', label: 'radio check', value: 'RADIO CHECK' })
+  .def('lc.text', 'lc.t.checkSub', { type: 'text', label: 'radio check, small', value: 'HOLD THE BUTTON AND SAY YOUR NAME' })
+  .def('lc.text', 'lc.t.noone', { type: 'text', label: '04:02', value: 'NO ONE CAME' })
+  .def('lc.text', 'lc.t.call', { type: 'text', label: 'call 1: the line', value: 'CALL BASE' })
+  .def('lc.text', 'lc.t.callSub', { type: 'text', label: 'call 1, small', value: 'HOLD TO CALL. LET GO TO HANG UP' })
+  .def('lc.text', 'lc.t.phone', { type: 'text', label: 'call 2: your own phone', value: 'CALL HIM ON YOUR OWN PHONE' })
+  .def('lc.text', 'lc.t.phoneSub', { type: 'text', label: 'call 2, small', value: 'AGAINST PROTOCOL. HOLD TO CALL' })
+  .def('lc.text', 'lc.t.radioB1', { type: 'text', label: 'version B, call 1 on the radio', value: 'CALL BASE' })
+  .def('lc.text', 'lc.t.radioB2', { type: 'text', label: 'version B, call 2 on the radio', value: 'TRY HIS CHANNEL' })
+  .def('lc.text', 'lc.t.radio', { type: 'text', label: 'call 3: the emergency radio', value: 'EMERGENCY RADIO' })
+  .def('lc.text', 'lc.t.radioSub', { type: 'text', label: 'call 3, small', value: 'HOLD TO TALK. LET GO TO LISTEN' })
+  .def('lc.text', 'lc.t.court', { type: 'text', label: '04:30', value: 'IF YOU LEAVE THE POST' })
+  .def('lc.text', 'lc.t.courtSub', { type: 'text', label: '04:30, small', value: 'MILITARY COURT' })
+  .def('lc.text', 'lc.t.relieved', { type: 'text', label: '04:53', value: 'RELIEF' })
+  .def('lc.text', 'lc.t.sign', { type: 'text', label: 'signing over', value: 'HOLD TO SIGN OVER THE POST' })
+  .def('lc.text', 'lc.t.signSub', { type: 'text', label: 'signing over, small ({n} = seconds)', value: '{n} SEC OF YOUR VOICE ON THE RADIO' })
+  .def('lc.text', 'lc.t.signed', { type: 'text', label: 'signed', value: 'POST HANDED OVER' })
+  .def('lc.text', 'lc.t.signedSub', { type: 'text', label: 'signed, small', value: 'NOTHING OF YOUR VOICE IS LEFT' })
+  .def('lc.text', 'lc.t.end', { type: 'text', label: 'end card', value: 'THIS HAPPENED' })
+  .def('lc.text', 'lc.t.endSub', { type: 'text', label: 'end card, small', value: 'TO ME, 2 YEARS AGO. YOU CAN TAKE THE HEADPHONES OFF' });
+
+const RADIO = [0.18, -0.35, -0.38], EAR = [0.34, 0.02, 0.03], WRIST = [-0.32, -0.45, -0.3];
+const at = (h, m) => h * 60 + m, hhmm = m => { const x = Math.floor(m); return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+const COMEIN = 'SAY: BASE, THIS IS POST. COME IN.';
+
+async function run(io) {
+  const bank = { calls: [] };
+  try { await play(io, bank); } finally { wipe(bank); }      // nothing of the voice stays behind
+}
+const wipe = bank => { for (const s of [bank.name, bank.breath, ...bank.calls]) s?.data?.fill(0); };
+
+async function play(io, bank) {
+  const { sound: A, btn, opt } = io, sr = () => A.ctx.sampleRate, breathOnly = opt.voice === 'breath', S = io.screen.s;
+  let mode = 'off', rx = false, dead = false, from = 0, night = at(3, 55), speed = 0, lcd = 0, prev = performance.now();
+  const B = io.piece.variant === 'b';            // version B: the display is dark until you press, and the first two calls are radio channels too
+  io.say({ flash: 0, ch: '1', phone: '', lcdOff: false, lcdDark: B, clock: hhmm(night) });
+
+  /* the night clock runs on the radio display. one minute of the night = lc.minute seconds */
+  io.onFrame = () => { const t = performance.now(), dt = t - prev; prev = t; night += speed * dt / 1000 / V('lc.minute'); lcd = (btn.down && (mode === 'radio' || mode === 'check' || mode === 'page')) || rx ? 1 : Math.max(0, lcd - dt / (B ? 4200 : 2600)); S.clock = hhmm(night); S.lcd = lcd; S.lamp = btn.down && (mode === 'radio' || mode === 'check' || mode === 'page') ? 1 : 0; S.tx = btn.down && (mode === 'radio' || mode === 'page') ? 'TX' : rx ? 'RX' : ''; };
+  const till = async (h, m) => { const r = await io.until(() => night >= at(h, m)); if (r === 'skip') night = Math.max(night, at(h, m)); return r; };
+
+  /* the radio: press = click + squelch, you hear yourself. let go = the squelch tail, then nothing. everything said is kept for later */
+  const keep = () => { const d = A.grab(from), seg = breathOnly ? A.raw(d, 0.06, 24) : A.trim(d); if (!seg.empty) { bank.calls.push(seg); io.log('said', 'on the radio, ' + (seg.data.length / sr()).toFixed(1) + ' s'); } };
+  io.onEdge = d => {
+    if (mode === 'page') { A.click(d ? 'down' : 'up', RADIO, { gain: 0.9 }); return; }      // B's calls: the button sends a call tone, your voice isn't used
+    if (mode !== 'radio' && mode !== 'check') return;
+    A.click(d ? 'down' : 'up', RADIO, { gain: 0.9 }); A.sidetone(d ? V('lc.sidetone') : 0);
+    if (mode === 'radio') { if (d) { from = A.count; if (!dead) A.squelch(true, { pos: RADIO, gain: 0.12 }); } else { if (!dead) A.squelch(false, { pos: RADIO, gain: 0.25 }); keep(); } }
+  };
+  const nudge = async (wait, sub, said) => { for (let n = 0; ; n++) { const r = btn.down ? true : await io.press(wait); if (r) return r; io.stuck(); io.log('waiting', 'no press for ' + wait / 1000 + ' s'); io.say({ sub }); if (io.speaks) io.tell(said); if (n >= 1) return null; } };
+
+  /* 0 the post, and the rule */
+  const wind = A.wind(0); await io.card(V('lc.t.title'), '', 2600); wind.level(0.05 * V('lc.wind'), 2.5);
+  io.say({ head: 'POST', main: hhmm(night), sub: V('lc.t.relief'), force: true }); if (opt.guide === 'always') io.tell('you are on post. your relief comes at four.');
+  await io.wait(3800); io.say({ main: V('lc.t.rule'), sub: V('lc.t.ruleSub') }); await io.wait(1600); A.learnNoise(2.2); io.log('room', 'noise ' + A.noise.toFixed(4)); await io.wait(2600);
+
+  /* 1 radio check: it shows how the button works, and it is the first time you hear your own name on the radio */
+  io.log('part', 'radio check'); mode = 'check';
+  io.say({ head: 'RADIO CHECK', main: V('lc.t.check'), sub: breathOnly ? 'HOLD THE BUTTON AND BREATHE' : V('lc.t.checkSub'), lampLabel: 'HOLD' }); if (io.speaks || opt.guide === 'always') io.tell(breathOnly ? 'radio check. hold the button and breathe.' : 'radio check. hold the button and say your name.');
+  for (let tries = 0; tries < 3; tries++) {
+    const r = await nudge(11000, 'HOLD THE BUTTON', 'press and hold the button'); if (!r || r === 'skip') break;
+    const c = await io.capture({ startWithin: 3800, max: 6000 }); if (c.how === 'skip') break;
+    const seg = breathOnly ? A.raw(c.data.slice(Math.floor(sr() * 0.3)), 0.06, 24) : A.trim(c.data, c.limit);
+    if (breathOnly || !c.spoke) { const b = A.raw(c.data.slice(Math.floor(sr() * 0.3)), 0.06, 24); if (!b.empty) bank.breath = b; }
+    if (!seg.empty && !breathOnly) { bank.name = seg; break; }
+    if (breathOnly && bank.breath) break;
+    if (c.how === 'released' && tries < 2) { io.stuck(); io.say({ sub: 'KEEP HOLDING WHILE YOU TALK' }); await io.release(3000); await io.wait(900); io.say({ sub: V('lc.t.checkSub') }); continue; }
+    break;
+  }
+  if (btn.down) await io.release(5000); A.blip(1250, 0.05, 0.05); setTimeout(() => { if (!io.dead) A.blip(1650, 0.05, 0.05); }, 90);       // roger beep
+  io.say({ main: 'RADIO OK', sub: '' }); io.log('radio check', bank.name ? 'name ' + (bank.name.data.length / sr()).toFixed(1) + ' s' : 'no name'); await io.wait(1500);
+
+  /* 2 03:55 to 04:00: you wait in the dark */
+  io.log('part', 'waiting'); mode = 'radio'; speed = 1; io.say({ head: '', main: '', sub: '', force: false, lampLabel: '' });
+  await till(4, 0); A.beep(WRIST); io.log('04:00', 'the watch beeps. nobody');
+  if (opt.hope !== 'off') {                              // far away on the gravel, somebody? then nothing
+    await till(4, 1); io.log('hope', 'steps far away, they stop');
+    for (let i = 0; i < 5; i++) { A.step([lerp(9, 7, i / 4), 0, lerp(26, 22, i / 4)], { surface: 'gravel', gain: 0.35 + i * 0.05, wet: 0.7, space: 'hall' }); if (await io.wait(700) === 'skip') break; }
+  }
+  await till(4, 2); io.say({ sub: V('lc.t.noone') }); await io.wait(3200); await till(4, 4); io.say({ sub: '' });
+
+  /* 3 the line to base, then 4 his own phone. holding = calling, letting go = hanging up */
+  const call = async kind => {
+    const line = kind === 'line'; mode = 'call'; io.log('part', line ? 'call base' : 'own phone');
+    const ask = () => io.say({ head: line ? 'CALL' : 'PHONE', main: V(line ? 'lc.t.call' : 'lc.t.phone'), sub: V(line ? 'lc.t.callSub' : 'lc.t.phoneSub'), phone: '' });
+    ask(); if (io.speaks || opt.guide === 'always') io.tell(line ? 'call base. hold the button to call.' : 'call him on your own phone. hold the button.');
+    for (let tries = 0; tries < 2; tries++) {
+      speed = 0; const r = await nudge(12000, 'HOLD THE BUTTON TO CALL', 'hold the button to call'); speed = 1;          // the night waits for the first press, then runs while it rings
+      if (!r || r === 'skip') { io.log('did not call', line ? 'base' : 'own phone'); break; }
+      A.click('down', EAR, { gain: 0.5, pitch: 0.7 }); const rb = A.ringback(kind, { rings: V('lc.rings') }), t0 = performance.now();
+      io.say({ main: '', sub: line ? 'RING 1' : '', phone: line ? '' : 'CALLING', callT0: t0 });
+      const end = await io.until(() => { const n = clamp(Math.ceil((performance.now() - t0 - 500) / (rb.period * 1000)), 1, V('lc.rings')); if (line && S.sub !== 'RING ' + n) io.say({ sub: 'RING ' + n }); return !btn.down || performance.now() - t0 > rb.dur * 1000; }); rb.stop();
+      const rang = clamp(Math.ceil((performance.now() - t0 - 500) / (rb.period * 1000)), 0, V('lc.rings'));
+      if (end !== 'skip' && !btn.down && performance.now() - t0 < rb.dur * 1000 - 60) {
+        A.click('up', EAR, { gain: 0.5, pitch: 0.7 }); io.log('hung up', 'after ' + rang + ' rings');
+        if (rang < 2 && tries < 1) { ask(); io.say({ sub: 'HOLD UNTIL HE PICKS UP' }); continue; }
+      } else {
+        if (line) A.click('up', EAR, { gain: 0.4, pitch: 0.45 }); else { A.sit(); await io.wait(1200); }
+        io.log('no answer', rang + ' rings'); if (btn.down) await io.release(5000);
+      }
+      break;
+    }
+    io.say({ main: '', sub: 'NO ANSWER', phone: '' }); await io.wait(2400); io.say({ sub: '', head: '' }); mode = 'radio';
+  };
+  /* version B: the same two calls, but on radio channels. since 5.2 you don't talk here (8 testers found all the talking annoying):
+     holding = the radio sends a call tone to the other set, letting go = you stop calling. nobody answers */
+  const radioCall = async (ch, n) => {
+    mode = 'page'; io.log('part', n === 1 ? 'call base (CH 1)' : 'his channel (CH 2)');
+    A.click('up', RADIO, { gain: 0.5, pitch: 1.7 }); A.blip(1500, 0.025, 0.03);               // the channel knob
+    const ask = () => io.say({ head: 'CALL', main: V(n === 1 ? 'lc.t.radioB1' : 'lc.t.radioB2'), sub: 'CH ' + ch + '. HOLD TO CALL', ch, phone: '' });
+    ask(); if (io.speaks || opt.guide === 'always') io.tell(n === 1 ? 'call base. hold the button to call.' : 'try his channel. hold the button to call.');
+    for (let tries = 0; tries < 2; tries++) {
+      speed = 0; const r = await nudge(12000, 'CH ' + ch + '. HOLD THE BUTTON TO CALL', 'hold the button to call'); speed = 0.5;      // a radio call is quicker than letting a phone ring out
+      if (!r || r === 'skip') { io.log('did not call', 'CH ' + ch); break; }
+      const ct = A.callTone({ pos: RADIO, bursts: V('lc.rings') }), t0 = performance.now();
+      io.say({ main: '', sub: 'CALLING CH ' + ch });
+      const end = await io.until(() => !btn.down || performance.now() - t0 > ct.dur * 1000); ct.stop();
+      const sent = clamp(Math.ceil((performance.now() - t0 - 150) / (ct.period * 1000)), 0, V('lc.rings'));
+      if (end !== 'skip' && !btn.down && performance.now() - t0 < ct.dur * 1000 - 60) {
+        io.log('stopped calling', 'after ' + sent + ' calls');
+        if (sent < 2 && tries < 1) { ask(); io.say({ sub: 'HOLD UNTIL HE ANSWERS' }); continue; }
+      } else { io.log('no answer', sent + ' calls'); if (btn.down) await io.release(5000); }
+      break;
+    }
+    io.say({ main: '', sub: 'NO ANSWER' }); await io.wait(2400); io.say({ sub: '', head: '' }); speed = 1; mode = 'radio';
+  };
+  await till(4, 5); if (B) await radioCall('1', 1); else await call('line');
+  await till(4, 12); if (B) await radioCall('2', 2); else await call('mobile');
+  const heart = A.heart(0, 82); heart.level(0.12 * V('lc.heart'), 4); io.log('heart', 'starts');
+
+  /* 5 the emergency radio, the frequencies on a strip of tape. nobody answers, whatever you say */
+  await till(4, 18); io.log('part', 'emergency radio'); mode = 'radio';
+  io.say({ head: 'EMERGENCY', main: V('lc.t.radio'), sub: breathOnly ? 'HOLD THE BUTTON' : V('lc.t.radioSub'), ch: 'E' }); if (io.speaks || opt.guide === 'always') io.tell('emergency radio. hold to talk, let go to listen.');
+  speed = 0; const r5 = await nudge(12000, breathOnly ? 'HOLD THE BUTTON' : 'HOLD AND ' + COMEIN, 'hold the button and say: base, this is post. come in.'); speed = 1;
+  if (r5 === true) { io.say({ main: '' }); await io.release(15000); }
+  io.say({ main: '', sub: '' }); heart.level(0.2 * V('lc.heart')); heart.rate(90);
+  let last = performance.now(), nudged = false;
+  /* false hope: somebody keys the radio and says nothing. a click, a breath of static, gone */
+  const kerchunks = opt.hope !== 'off' ? [at(4, 25), at(4, 36)] : [], radioT0 = performance.now(); let lastK = 0;
+  const kerchunk = () => { io.log('kerchunk', 'the radio opens for a moment, nobody speaks'); rx = true; A.squelch(true, { pos: RADIO, gain: 0.32 }); const b = A.radioBed(0); b.level(0.05, 0.02); io.say({ sig: 0.4 }); setTimeout(() => { b.stop(0.05); if (!io.dead) { A.squelch(false, { pos: RADIO, gain: 0.22 }); rx = false; io.say({ sig: 0.1 }); } }, rand(380, 650)); };
+  const free = async (h, m) => { const r = await io.until(() => { const t = performance.now(); if (btn.down) last = t; if (kerchunks.length && night >= kerchunks[0] && !btn.down && t - last > 1500 && t - radioT0 > 7000 && t - lastK > 9000) { kerchunks.shift(); lastK = t; kerchunk(); } if (!nudged && !breathOnly && t - last > 15000) { nudged = true; io.say({ sub: COMEIN }); setTimeout(() => { if (!io.dead && S.sub === COMEIN) io.say({ sub: '' }); }, 4500); } return night >= at(h, m) && (!btn.down || night >= at(h, m) + 3); }); if (r === 'skip') night = Math.max(night, at(h, m)); };
+  await free(4, 30);
+  io.log('part', '04:30'); io.say({ main: V('lc.t.court'), sub: V('lc.t.courtSub'), tone: 'red' }); heart.level(0.32 * V('lc.heart')); heart.rate(104); await io.wait(4400); io.say({ main: '', sub: '', tone: 'amber' });
+  await free(4, 40);
+
+  /* 6 04:40: something answers. it's broken, you can't make it out (made from your own calls, cut up and turned around) */
+  io.log('part', 'answer'); rx = true; io.say({ head: 'RX', sig: 0.75 }); const bed = A.radioBed(0); bed.level(0.07, 0.05); A.squelch(true, { pos: RADIO, gain: 0.35 }); await io.wait(450);
+  const said = [bank.name, ...bank.calls].filter(s => s && !s.empty), how = opt.answer || 'garbled';
+  let v;
+  if (how === 'clear' && bank.calls.length) v = A.speak(A.join([bank.calls.at(-1)], false), { pos: RADIO, disguise: 0, radio: 0.55, gain: 1.2 * V('lc.voice'), wet: 0.03 });
+  else if (how === 'noise' || !said.length) { const tn = A.tune(0.13 * V('lc.voice')), t0 = performance.now(); await io.until(() => { tn.at(rand(0, 1), 0.02); return performance.now() - t0 > 3200; }); tn.stop(0.05); v = { dur: 0 }; }
+  else {
+    const bits = [], want = rand(1.8, 2.4) * sr(); let n = 0;
+    while (n < want) { const s = pick(said), len = Math.floor(sr() * rand(0.07, 0.26)), a = Math.floor(rand(0, Math.max(1, s.data.length - len))); let bit = { data: s.data.slice(a, a + len), empty: false }; if (Math.random() < 0.4) bit = A.flip(bit); bits.push(bit); n += bit.data.length;
+      if (Math.random() < 0.25) { const z = new Float32Array(Math.floor(sr() * rand(0.03, 0.12))); for (let i = 0; i < z.length; i++) z[i] = (Math.random() * 2 - 1) * 0.12; bits.push({ data: z, empty: false }); n += z.length; } }
+    v = A.speak(A.join(bits, true), { pos: RADIO, disguise: clamp(V('lc.disguise'), 0, 1.3), radio: 1, gain: 1.4 * V('lc.voice'), wet: 0.05 });
+  }
+  io.say({ glitch: 0.25 }); io.log('answer', how + (v.dur ? ', ' + v.dur.toFixed(1) + ' s' : ''));
+  await io.wait(v.dur * 1000 + 250); A.squelch(false, { pos: RADIO, gain: 0.3 }); bed.level(0, 0.05); io.say({ glitch: 0, sig: 0.1 });
+  const back = await io.until(() => btn.down, 9000);
+  if (back === true) { io.log('answered back'); rx = false; await io.release(14000); } else io.log('did not answer back');
+  rx = false;
+
+  /* 7 you answered: empty silence. the radio, and (by default) everything else */
+  io.log('part', 'silence'); await io.wait(350); bed.stop(0.05);
+  const all = opt.silence !== 'radio'; dead = true; if (all) { A.cut(); wind.level(0, 0.01); heart.level(0, 0.01); }
+  io.say({ main: '', sub: '', head: '', lcdOff: true, sig: 0 }); await io.wait(V('lc.silence') * 1000);
+  if (all) A.uncut(); dead = false; io.say({ lcdOff: false }); wind.level(0.05 * V('lc.wind'), 4); heart.level(0.14 * V('lc.heart'), 3); heart.rate(86);
+
+  /* 8 04:50: steps on the gravel, from behind. you don't know who it is until the torch */
+  await io.wait(2500); await till(4, 49); io.log('part', 'relief'); const N = 13;
+  night = at(4, 49); speed = 4 * V('lc.minute') / 10.3;          // the steps take about 10 s: the clock lands on 04:53 with the torch
+  for (let i = 0; i < N; i++) { const p = i / (N - 1); A.step([lerp(5, 0.7, p), 0, lerp(22, 1.3, p ** 0.8)], { surface: 'gravel', gain: lerp(0.5, 1.4, p) * V('lc.steps'), wet: lerp(0.6, 0.15, p), space: p < 0.5 ? 'hall' : 'room' }); if (await io.wait(lerp(720, 600, p)) === 'skip') break; }
+  await io.wait(1700); A.click('down', [0.5, 0.25, 0.9], { gain: 1.3, pitch: 0.55, wet: 0.1 }); io.ramp('flash', 1, 350);
+  night = at(4, 53); speed = 0; mode = 'off'; io.say({ main: '04:53', sub: V('lc.t.relieved'), force: true }); io.log('relieved', '04:53');
+  heart.stop(3); await io.wait(3200); io.ramp('flash', 0, 1400); await io.wait(1500);
+
+  /* 9 signing the post over is the last press, and it deletes every second of your voice */
+  const segs = [bank.name, bank.breath, ...bank.calls].filter(s => s && !s.empty), secs = segs.reduce((a, s) => a + s.data.length / sr(), 0);
+  if (opt.erase !== 'off' && secs > 0.3) await io.erase({ secs, keys: { main: 'lc.t.sign', sub: 'lc.t.signSub', done: 'lc.t.signed', doneSub: 'lc.t.signedSub' }, wipe: () => wipe(bank), tell: 'hold the button to sign over the post' });
+  else { io.say({ main: V('lc.t.sign'), sub: '', force: true }); if (await nudge(12000, 'HOLD THE BUTTON', 'hold the button') === true) await io.release(4000); io.say({ main: V('lc.t.signed'), sub: '' }); await io.wait(2400); }
+  wind.stop(2); await io.off();
+}
+
+const piece = {
+  id: 'last-channel', code: 'CH-00', title: 'LAST CHANNEL', skin: 'walkie', needsMic: true, minutes: 'about 3 min', tune: ['lc', 'lc.text', 'end'], end: () => [V('lc.t.end'), V('lc.t.endSub')],
+  about: '04:00 on post, nobody comes to take over',
+  prep: '15+ only. Ask if they\'re ok with talking. If not (or if they stutter): put "voice" on only breathing.',
+  consent: 'You\'re alone on guard duty at night, with a radio. Your voice gets recorded, and at the end you delete it yourself with the button. Nothing gets saved. If you take the headphones off, I stop it.',
+  options: [
+    ['voice', 'voice', [['speak', 'talking'], ['breath', 'only breathing']]],
+    ['answer', 'the answer at 04:40 (v5)', [['garbled', 'broken bits of their own voice'], ['noise', 'only radio noise'], ['clear', 'their own last call, clear']]],
+    ['silence', 'after they answer (v5)', [['all', 'everything goes silent'], ['radio', 'only the radio goes silent']]],
+    ['hope', 'false hope: far steps at 04:01, a click on the radio at 04:25 and 04:36', [['on', 'on'], ['off', 'off']]],
+    ['erase', 'signing over deletes their voice', [['on', 'on'], ['off', 'off']]]
+  ], run
+};
+PROTO.pieces.push(piece, { ...piece, id: 'last-channel-b', title: 'LAST CHANNEL B', variant: 'b', about: 'second version: radio only, the display is dark until you press', minutes: 'about 3 min',
+  consent: piece.consent });
+})();
+
+</script>
+<script>/* do-not-move.js */
+/* DO NOT MOVE, version 4.1: hold to seal the room, stay silent. Something listens, also to silence. */
+(() => {
+const { lerp, rand, clamp, pick, colors, tune, V } = PROTO;
+/* live variables */
+tune.group('dnm', 'DO NOT MOVE').group('dnm.text', 'DO NOT MOVE: words on screen');
+tune.def('dnm', 'dnm.hear', { label: 'noise limit (higher = it hears less)', unit: '×', min: 0.3, max: 4, step: 0.05, value: 1 })
+  .def('dnm', 'dnm.steps', { label: 'footsteps, loudness', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
+  .def('dnm', 'dnm.speed', { label: 'walking speed', unit: '×', min: 0.4, max: 2.5, step: 0.05, value: 1 })
+  .def('dnm', 'dnm.listen', { label: 'silence before it comes closer', unit: 's', min: 2, max: 25, step: 0.5, value: 7 })
+  .def('dnm', 'dnm.inside', { label: 'this close = inside (wood)', unit: 'm', min: 0.5, max: 8, step: 0.1, value: 3.2 })
+  .def('dnm', 'dnm.regrip', { label: 'time to change hands', unit: 'ms', min: 100, max: 3000, step: 50, value: 800 })
+  .def('dnm', 'dnm.seat', { label: 'someone in the next seat (0 = off)', unit: '×', min: 0, max: 2, step: 0.05, value: 1 })
+  .def('dnm', 'dnm.persons', { label: 'your own breathing at the end', unit: '×', min: 0, max: 2.5, step: 0.05, value: 1.25 })
+  .def('dnm.text', 'dnm.t.title', { type: 'text', label: 'title card', value: 'DO NOT MOVE' })
+  .def('dnm.text', 'dnm.t.rule', { type: 'text', label: 'the rule', value: 'WHEN THE ALARM SOUNDS: HOLD' })
+  .def('dnm.text', 'dnm.t.heard', { type: 'text', label: 'it heard you', value: 'IT HEARD THAT' })
+  .def('dnm.text', 'dnm.t.release', { type: 'text', label: 'the lie at the end', value: 'YOU MAY RELEASE' })
+  .def('dnm.text', 'dnm.t.persons', { type: 'text', label: 'last screen', value: 'PERSONS: 2' })
+  .def('dnm.text', 'dnm.t.del', { type: 'text', label: 'delete: the ask', value: 'HOLD TO ERASE YOUR BREATHING' })
+  .def('dnm.text', 'dnm.t.delSub', { type: 'text', label: 'delete: small ({n} = seconds left)', value: '{n} SEC OF YOU ON TAPE' })
+  .def('dnm.text', 'dnm.t.deleted', { type: 'text', label: 'delete: done', value: 'ERASED' })
+  .def('dnm.text', 'dnm.t.deletedSub', { type: 'text', label: 'delete: done, small', value: 'PERSONS: 1' })
+  .def('dnm.text', 'dnm.t.end', { type: 'text', label: 'end card', value: 'END OF TAPE' })
+  .def('dnm.text', 'dnm.t.endSub', { type: 'text', label: 'end card, small', value: 'YOU CAN TAKE THE HEADPHONES OFF' });
+
+async function run(io) {
+  const { sound: A, btn, opt } = io; let visits = 0, visitor = null, thr = 0.03, roomClip = null, events = 0;
+  io.onEdge = d => { A.click(d ? 'down' : 'up', undefined, { gain: 0.8 }); io.say({ lamp: d ? 1 : 0.2 }); };
+  if (opt.pass === 'on') A.sidetone(0.5, 0.5);
+
+  const hum = A.hum(0.03); await io.card(V('dnm.t.title'), '', 2800);
+  io.say({ head: 'STANDBY', main: 'HOLD', sub: 'HEADPHONES ON. HAND ON THE BUTTON.', lamp: 0.2, lampLabel: 'HOLD', force: true }); if (opt.guide === 'always') io.tell('headphones on. press and hold the button.');
+  for (;;) { const r = await io.until(() => btn.down, 11000); if (r) break; io.stuck(); io.log('waiting', 'no press for 11 s'); A.blip(440, 0.12, 0.1); io.tell('press and hold the button'); }
+
+  /* 1 room check: four seconds of holding in total, a slipping hand does not start it over */
+  io.log('part', 'room check'); const levels = []; let ms = 0, prev = performance.now(), breaks = 0, was = true, nag = 0;
+  io.say({ head: 'ROOM CHECK', main: 'ROOM CHECK', sub: 'KEEP HOLDING. DO NOT MAKE A SOUND.', tone: 'amber', progress: 0 }); io.tell('keep holding. do not make a sound.');
+  await io.until(() => {
+    const t = performance.now(), dt = t - prev; prev = t;
+    if (btn.down) { if (t - btn.tDown > 350) { ms += dt; levels.push(A.level); } } if (was && !btn.down) { breaks++; io.say({ main: 'HOLD', tone: 'red' }); if (breaks >= 2) { io.stuck(); io.tell('hold the button'); } } if (!was && btn.down) io.say({ main: 'ROOM CHECK', tone: 'amber' }); was = btn.down;
+    if (!btn.down && t - Math.max(btn.tUp, nag) > 8000) { nag = t; io.stuck(); io.log('waiting', 'let go during the room check'); A.blip(440, 0.12, 0.1); io.tell('press and hold the button'); }
+    io.say({ progress: ms / 4000 }); return ms >= 4000 || (breaks >= 5 && ms > 1200);
+  });
+  levels.sort((a, b) => a - b); const loud = levels[Math.floor(levels.length * 0.95)] || 0.002;
+  thr = clamp(loud * 1.9, 0.012, 0.14) * { low: 1.8, normal: 1, high: 0.65 }[opt.sense]; io.log('room', 'loudest ' + loud.toFixed(4) + ', limit ' + thr.toFixed(4)); io.log('room breaks', breaks);
+  roomClip = A.raw(A.grab(A.count - Math.floor(A.ctx.sampleRate * 3.2)), 0.07, 24);
+  const piece = (sec, pos, gain = 1, radio = 0.1) => {          // a bit of their own room and breath, from somewhere else
+    if (!roomClip || roomClip.empty) { A.breath(pos, { type: 'in', dur: sec, gain: 0.5 * gain }); return; }
+    const n = Math.floor(sec * A.ctx.sampleRate), a = Math.floor(rand(0, Math.max(1, roomClip.data.length - n))); A.speak(A.join([{ data: roomClip.data.slice(a, a + n), empty: false }], false), { pos, gain, radio, wet: 0.1 });
+  };
+  io.say({ main: 'PERSONS: 1', sub: '', tone: 'green', progress: -1, head: 'ROOM CHECK COMPLETE' }); io.screen.line('PERSONS 1', colors.GREEN); A.blip(880, 0.06); await io.wait(2600);
+  io.say({ main: V('dnm.t.rule'), sub: 'HOLDING SEALS THE ROOM', tone: 'amber', head: 'INSTRUCTION' }); if (io.speaks) await io.tell('when you hear the alarm, hold the button. holding seals the room.'); await io.wait(3600);
+  io.say({ main: 'DO NOT MAKE A SOUND', sub: '' }); io.tell('do not make a sound'); await io.wait(2600); io.say({ main: 'RELEASE', sub: '', force: false }); io.tell('release'); await io.release(8000); io.say({ main: '' });
+  const drone = A.drone(0.04);
+
+  /* a visit: it walks along points [x, z, seconds, stop seconds] */
+  async function visit(n, pts) {
+    io.log('part', 'visit ' + n); A.alarm(0.14); const token = ++visits, mine = () => !io.dead && visits === token;
+    io.say({ main: 'HOLD', sub: 'SEAL THE ROOM', alert: true, tone: 'red', head: 'LOCKDOWN', lampLabel: 'HOLD', small: '' }); drone.level(0.1 + n * 0.03);
+    if (!(await io.until(() => btn.down, 6000))) { io.stuck(); io.log('late', 'explains once more'); io.say({ main: 'PRESS AND HOLD THE BUTTON', sub: '' }); io.tell('press and hold the button now'); await io.until(() => btn.down, 9000); }
+    await io.wait(700);
+    const seal = A.radioBed(0); let pull = 1, lastNoise = -1e9, lastStep = 0, lastReact = performance.now(), open = false, openAt = 0, lastCreak = 0;
+    visitor = { x: pts[0][0], z: pts[0][1] }; const here = () => [visitor.x * pull, 0, visitor.z * pull], dist = () => Math.hypot(visitor.x, visitor.z) * pull;
+    let inside = false;                              // gravel outside, wood inside: you hear where it is (papa sangre)
+    const step = (g = 1.5) => { const inn = dist() <= V('dnm.inside'); if (inn && !inside) { A.creak(here(), 0.8); io.log('inside', 'it stepped inside'); } inside = inn; A.step(here(), { gain: g * V('dnm.steps') * rand(0.85, 1.1), wet: dist() > 4 ? 0.6 : 0.2, space: dist() > 4 ? 'hall' : 'room', surface: inn ? 'wood' : 'gravel' }); };
+    const tick = () => {
+      const t = performance.now(), gone = !btn.down && t - btn.tUp > V('dnm.regrip');                // a quick change of hands is allowed
+      if (gone && !open) {                                      // let go: everything is cut, then it is right there
+        open = true; openAt = t; events++; io.log('let go', 'room unsealed'); A.cut(); io.say({ main: 'UNSEALED', sub: '', glitch: 0.8, lamp: 0 }); pull = Math.max(0.35, pull * 0.6);
+        setTimeout(() => { if (io.dead) return; A.uncut(); if (!mine()) return; A.breath([pick([-0.35, 0.35]), 0, 0.2], { gain: 1.1, dur: 1.8 }); io.say({ main: 'HOLD', sub: 'IT IS IN THE ROOM', glitch: 0.2 }); }, 950);
+      }
+      if (open && btn.down && t > openAt + 1000) { open = false; lastReact = t; io.log('held again'); io.say({ main: '', sub: 'SEALED', glitch: 0 }); }
+      if (A.hasMic && btn.down && A.level > thr * V('dnm.hear') && t - btn.tDown > 450 && t - btn.tUp > 450 && t - lastNoise > 3500) {
+        lastNoise = lastReact = t; events++; pull = Math.max(0.28, pull * 0.72); io.log('noise', 'level ' + A.level.toFixed(3)); io.say({ main: V('dnm.t.heard'), glitch: 0.25, ray: true });
+        [0, 190, 380, 560].forEach((ms, i) => setTimeout(() => { if (mine()) { if (i) pull = Math.max(0.28, pull * 0.97); step(2); } }, 150 + ms));         // it comes running
+        setTimeout(() => { if (!mine()) return; const clip = A.raw(A.grab(A.count - Math.floor(A.ctx.sampleRate * 1.5)), 0.1, 12); A.speak(A.join([clip], false), { pos: here(), gain: 1.1, radio: 0.15, wet: 0.2 }); io.log('played back', 'their own noise'); }, 1000);
+        setTimeout(() => { if (mine() && !open) io.say({ main: '', glitch: 0, ray: false }); }, 2000);
+      }
+      if (btn.down && !open && t - lastReact > V('dnm.listen') * 1000) {          // silence is not safe either: it comes closer to listen
+        lastReact = t; events++; pull = Math.max(0.28, pull * 0.86); io.log('listens', 'comes closer because it hears nothing'); io.say({ sub: 'IT IS LISTENING' });
+        A.breath(here(), { type: 'in', dur: 1.1, gain: 0.55 }); setTimeout(() => { if (mine()) { piece(rand(0.8, 1.3), here(), 1); io.log('played back', 'a bit of their own room'); } }, 1300); setTimeout(() => { if (mine()) step(1.1); }, 2700); if (Math.random() < 0.5) setTimeout(() => { if (mine()) A.rustle(here(), { dur: 0.9, gain: 0.35 }); }, 2000); setTimeout(() => { if (mine() && !open) io.say({ sub: 'SEALED' }); }, 2600);
+      }
+      const held = btn.down ? btn.held / 1000 : 0, pct = Math.round(clamp(100 - held * 2, 14, 100)); io.say({ small: 'SEAL ' + pct, sig: clamp(1 / (0.5 + dist() * 0.5), 0, 1), vx: visitor.x * pull, vz: visitor.z * pull }); seal.level(lerp(0, 0.05, clamp((held - 6) / 25, 0, 1)), 0.3);
+      if (held > 12 && t - lastCreak > 8000) { lastCreak = t; A.creak([rand(-0.8, 0.8), 0, -0.6], 0.7); io.say({ sub: 'SEAL WEAKENS' }); setTimeout(() => { if (mine() && !open) io.say({ sub: 'SEALED' }); }, 1800); }
+      return t;
+    };
+    for (let i = 1; i < pts.length; i++) {
+      const [x, z, sec, stop] = pts[i], x0 = visitor.x, z0 = visitor.z; let p = 0, last = performance.now(); if (!open) io.say({ main: '', sub: btn.down ? 'SEALED' : 'HOLD' });
+      const r = await io.until(() => { const t = tick(); p += (t - last) * V('dnm.speed') / (sec * 1000); last = t; visitor.x = lerp(x0, x, Math.min(p, 1)); visitor.z = lerp(z0, z, Math.min(p, 1)); if (t - lastStep > 640 + Math.random() * 130) { lastStep = t; step(); } return p >= 1; });
+      if (r === 'skip') break;
+      if (stop) {
+        if (stop > 5) { A.breath(here(), { type: 'in', dur: 1.4, gain: 0.5 }); setTimeout(() => { if (mine()) A.breath(here(), { type: 'out', dur: 1.8, gain: 0.6 }); }, 1900); }
+        if (dist() < 2.2) { A.rustle(here(), { dur: rand(0.8, 1.4), gain: 0.45 }); io.log('rustle', 'it moves, close'); }
+        if (stop > 8) { piece(3, [0, 0, 0.7], 1, 0.05); io.log('played back', 'their own room check, from behind'); }
+        await io.until(() => { tick(); return false; }, stop * 1000);
+      }
+    }
+    visits++; seal.stop(0.2); if (open) A.uncut(); io.say({ small: '' });              // nothing from this visit may write to the screen any more
+  }
+  /* somebody in the seat next to you shifts (the paradise institute) */
+  const neighbour = () => { const p = [-0.7, -0.2, 0.05], k = V('dnm.seat'); if (k <= 0) return; A.rustle(p, { dur: 0.8, gain: 0.4 * k }); setTimeout(() => { if (!io.dead) A.creak(p, 0.35 * k); }, 500); setTimeout(() => { if (!io.dead) A.breath(p, { type: 'out', dur: 1.8, gain: 0.45 * k, wet: 0.02 }); }, 1500); io.log('next seat', 'someone shifts in the seat next to them'); };
+  const calm = async (ms, bait) => { io.say({ main: '', sub: '', alert: false, tone: 'amber', head: 'NORMAL', lamp: btn.down ? 1 : 0.2, lampLabel: '', sig: 0, glitch: 0 }); drone.level(0.04); await io.wait(1200); if (btn.down) { io.say({ main: 'RELEASE', sub: '' }); io.tell('release'); await io.release(6000); } io.say({ main: '', sub: '' }); await io.wait(ms * 0.5); const b = bait || ''; if (b.includes('knock')) A.knock([-3, 0, 2.5], 3, 1.6); if (b.includes('own')) piece(1.2, [2.2, 0, 2], 1.3); if (b.includes('seat')) setTimeout(() => { if (!io.dead) neighbour(); }, ms * 0.25); if (bait) io.log('bait', bait); await io.wait(ms * 0.5); };
+
+  const m = opt.length === 'long' ? 1.3 : 1;
+  await calm(4000);
+  await visit(1, [[-9, -5], [0, -5, 7 * m, 2], [9, -4, 7 * m, 0]]);
+  await calm(6500, 'knock');
+  await visit(2, [[8, 3], [3, 2.2, 6 * m, 0], [1.6, 1.2, 4 * m, 6]]);
+  await calm(7000, 'own seat');
+  await visit(3, [[0, -9], [-2, -2.5, 7 * m, 1.5], [-1.8, 0.6, 4 * m, 2], [0, 1.1, 4 * m, 9 * m]]);
+
+  /* the last visitor never walks away */
+  io.log('part', 'release'); io.say({ main: opt.bait === 'yes' ? V('dnm.t.release') : '', sub: opt.bait === 'yes' ? '' : 'HOLD', alert: false, tone: 'green', head: 'NORMAL', sig: 0 }); if (opt.bait === 'yes') io.tell('you may release');
+  const t0 = performance.now(); let gone = await io.release(6500);
+  if (!gone) { events++; io.log('distrust', 'did not release'); A.breath([0.3, 0, 0.3], { gain: 0.9, dur: 2 }); io.say({ main: 'YOU DO NOT BELIEVE IT', tone: 'red' }); await io.wait(3200); io.say({ main: 'NEITHER DID THE LAST ONE' }); await io.release(6000); }
+  io.log('released', ((performance.now() - t0) / 1000).toFixed(1) + ' s after being allowed'); drone.stop(0.3); hum.stop(0.3); io.say({ main: '', lamp: 0.1 }); await io.wait(2800);
+  io.say({ head: 'ROOM CHECK', main: 'ROOM CHECK', progress: 0, tone: 'amber' }); io.ramp('progress', 1, 4500); await io.wait(4600); io.say({ progress: -1, main: '', sub: '' }); await io.wait(700);
+  io.say({ main: V('dnm.t.persons'), tone: 'red', alert: true, head: 'ROOM CHECK COMPLETE' }); io.tell('two persons');   /* the second person breathes like you, because it is your breathing from the room check */
+  if (roomClip && !roomClip.empty) { const b = A.speak(A.join([roomClip], false), { pos: [0.25, 0, 0.35], gain: V('dnm.persons'), radio: 0, wet: 0.02, sway: 0.03 }); A.breath([0.3, 0, 0.3], { gain: 0.5, dur: 2.2 }); io.log('played back', 'their own breathing from the room check, right behind them'); await io.wait(Math.min(3600, b.dur * 1000) + 300); }
+  else { A.breath([0.25, 0, 0.35], { gain: 1.2, dur: 2.2 }); await io.wait(2600); }
+  io.log('reactions', events); A.cut();
+  /* the last press erases the second person: it was their own breathing (v4.1) */
+  if (opt.erase !== 'off' && roomClip && !roomClip.empty) {
+    io.say({ main: '', sub: '', alert: false, head: '', small: '', sig: 0, glitch: 0, ray: false, lamp: 0, tone: 'amber' }); await io.wait(1600); A.uncut();
+    await io.erase({ secs: roomClip.data.length / A.ctx.sampleRate, keys: { main: 'dnm.t.del', sub: 'dnm.t.delSub', done: 'dnm.t.deleted', doneSub: 'dnm.t.deletedSub' }, wipe: () => roomClip.data.fill(0), tell: 'hold the button to erase your breathing' });
+  }
+  if (roomClip) roomClip.data.fill(0); await io.off(300);
+}
+
+PROTO.pieces.push({
+  id: 'do-not-move', code: 'RM-01', title: 'DO NOT MOVE', skin: 'guard', needsMic: true, minutes: 'about 2 min', tune: ['dnm', 'dnm.text', 'end'], end: () => [V('dnm.t.end'), V('dnm.t.endSub')],
+  about: 'hold, stay quiet',
+  prep: '15+ only. A quiet room: it reacts to every sound they make.',
+  consent: 'Hold the button when the alarm sounds and stay quiet. Your breathing gets recorded, and at the end you erase it yourself with the button. Nothing gets saved. If you take the headphones off, I stop it.',
+  options: [
+    ['sense', 'how well it hears', [['normal', 'normal'], ['low', 'less'], ['high', 'more']]],
+    ['pass', 'hear the real room (4.3)', [['off', 'off'], ['on', 'on (passthrough)']]],
+    ['bait', 'last release', [['yes', 'the screen says it is safe'], ['no', 'the screen says nothing']]],
+    ['length', 'length', [['short', 'short'], ['long', 'long']]],
+    ['erase', 'last press erases their breathing (v4.1)', [['on', 'on'], ['off', 'off']]]
+  ], run
+});
+})();
+
+</script>
+<script>/* the-other-hand.js */
+/* THE OTHER HAND, version 4: it learns your rhythm, presses with you, then instead of you. No microphone. */
+(() => {
+const { lerp, rand, clamp, colors, tune, V } = PROTO;
+/* live variables */
+tune.group('toh', 'THE OTHER HAND').group('toh.text', 'THE OTHER HAND: words on screen');
+tune.def('toh', 'toh.now', { label: 'NOW: it presses after', unit: 'ms', min: 40, max: 500, step: 10, value: 140 })
+  .def('toh', 'toh.mirror', { label: 'your presses come back after', unit: 's', min: 1, max: 15, step: 0.5, value: 8 })
+  .def('toh', 'toh.click', { label: 'the other click, loudness', unit: '×', min: 0, max: 3, step: 0.05, value: 1.5 })
+  .def('toh', 'toh.pitch', { label: 'the other button sounds different at first', unit: '×', min: 1, max: 2.5, step: 0.05, value: 1.5 })
+  .def('toh', 'toh.alone', { label: 'how long it presses alone', unit: 's', min: 5, max: 40, step: 1, value: 14 })
+  .def('toh.text', 'toh.t.title', { type: 'text', label: 'title card', value: 'THE OTHER HAND' })
+  .def('toh.text', 'toh.t.wait', { type: 'text', label: 'before NOW', value: 'WAIT' })
+  .def('toh.text', 'toh.t.now', { type: 'text', label: 'NOW', value: 'NOW' })
+  .def('toh.text', 'toh.t.dont', { type: 'text', label: 'when it is alone', value: 'DO NOT PRESS' })
+  .def('toh.text', 'toh.t.which', { type: 'text', label: 'the question', value: 'WHICH HAND IS YOURS?' })
+  .def('toh.text', 'toh.t.bye', { type: 'text', label: 'goodbye', value: 'THANK YOU. YOU MAY GO.' })
+  .def('toh.text', 'toh.t.end', { type: 'text', label: 'end card', value: 'SESSION ENDED' })
+  .def('toh.text', 'toh.t.endSub', { type: 'text', label: 'end card, small', value: 'YOU CAN TAKE THE HEADPHONES OFF' });
+const FRONT = [0.1, -0.35, -0.55];
+
+async function run(io) {
+  const { sound: A, btn, opt } = io; let mode = 'own', shown = 0, delay = null, onPress = null, lastPress = 0, otherPos = [0.6, -0.1, 3.8], mirror = false, lastEdge = 0;
+  const rhythm = [];                                 // how this person presses: pause before, and how long they hold
+  let like = 0;                                      // the other button starts out sounding like a different button, and ends up sounding like yours
+  const other = (kind, when = 0, gain = 1) => A.click(kind, otherPos, { gain: gain * V('toh.click'), when, wet: 0.14, pitch: lerp(V('toh.pitch'), 1, like) });
+  const tally = (who, by = 'me') => { io.screen.s.tally.push(by); if (by === 'other') io.screen.s.ghost = Math.min(1, io.screen.s.ghost + 0.07); shown++; io.say({ small: 'PRESSES ' + shown }); io.screen.line(String(shown).padStart(2, '0') + ' ' + who, who === 'HAND 1' ? colors.GREEN : colors.RED); };
+  const glow = () => { io.say({ lamp: 1 }); io.ramp('lamp', 0.1, 420); };
+  io.onEdge = (d, t) => {
+    A.click(d ? 'down' : 'up', FRONT, mode === 'own' ? {} : { dull: true, gain: 0.45 });
+    if (delay !== null && mode === 'own') { other(d ? 'down' : 'up', delay / 1000); if (d) setTimeout(() => { if (!io.dead) tally('HAND 1', 'other'); }, delay + 40); }
+    if (d) { if (mode === 'own') { tally('HAND 1'); io.say({ lamp: 1 }); } if (rhythm.length && rhythm.at(-1).hold === null) rhythm.at(-1).hold = 110; rhythm.push({ gap: lastPress ? clamp(t - lastPress, 180, 3200) : null, hold: null }); lastPress = t; }
+    else { if (rhythm.length) rhythm.at(-1).hold = clamp(t - btn.tDown, 50, 1200); io.ramp('lamp', 0.1, 350); }
+    if (mirror) { lastEdge = t; setTimeout(() => { if (io.dead) return; A.click(d ? 'down' : 'up', [0.14, -0.3, -0.5], { gain: 1.1, wet: 0.1 }); if (d) { tally('HAND 1', 'me'); glow(); } }, V('toh.mirror') * 1000); }   // you, 8 seconds ago (dan graham)
+    onPress?.(d);
+  };
+  /* the other hand presses the way they do */
+  const copy = async (i, by = 'other') => { const h = rhythm.filter(x => x.hold)[i % Math.max(1, rhythm.filter(x => x.hold).length)]?.hold || 110; glow(); other('down'); tally('HAND 1', by); const r = await io.wait(h); other('up'); return r; };
+  const median = () => { const g = rhythm.map(x => x.gap).filter(Boolean).sort((a, b) => a - b); return clamp(g[Math.floor(g.length / 2)] || 1100, 420, 2200); };
+  const ask = async (main, sub, spoken, idle = 8000) => { io.say({ main, sub }); if (io.speaks) io.tell(spoken); for (;;) { const r = await io.press(idle); if (r) return r; io.stuck(); io.log('waiting', 'no press'); A.blip(440, 0.1, 0.08); io.tell(spoken); } };
+
+  const hum = A.hum(0.025); await io.card(V('toh.t.title'), '', 2800); io.say({ head: 'STANDBY', lamp: 0.1, lampLabel: 'PRESS', force: true }); if (opt.guide === 'always') io.tell('headphones on. press the button.');
+  await ask('PRESS', 'HEADPHONES ON. HAND ON THE BUTTON.', 'press the button'); await io.release(4000);
+  io.say({ main: 'HAND RECEIVED', sub: '', tone: 'green' }); A.blip(880, 0.06); await io.wait(1300);
+
+  /* 1 it learns how you press: no light to chase, your own rhythm */
+  io.log('part', 'learning'); io.say({ head: 'LEARNING', main: 'PRESS WHENEVER YOU WANT', sub: 'IN YOUR OWN RHYTHM', tone: 'amber' }); io.tell('press whenever you want, in your own rhythm'); lastPress = 0; rhythm.length = 0;
+  const N = +opt.learn; for (let i = 0; i < N; i++) { const n = btn.presses; let r = await io.until(() => btn.presses > n, 7000); if (!r) { io.stuck(); io.say({ main: 'PRESS' }); io.tell('press'); r = await io.until(() => btn.presses > n, 9000); } if (r === 'skip') break; if (i === 1) io.say({ main: '', sub: 'GO ON' }); await io.release(3000); }
+  await io.wait(400); io.log('rhythm', 'every ' + (median() / 1000).toFixed(2) + ' s, held ' + Math.round(rhythm.reduce((a, x) => a + (x.hold || 110), 0) / Math.max(1, rhythm.length)) + ' ms');
+  await ask('NOW HOLD', '', 'now press and hold', 9000); const t1 = A.tone(196, FRONT, 0.16); await io.until(() => !btn.down, 1900); t1.stop(0.1); io.say({ main: 'RELEASE' }); io.tell('release'); await io.release(4000); rhythm.pop();
+  io.say({ main: 'HAND 1 LEARNED', tone: 'green', sub: '' }); io.screen.line('HAND 1 LEARNED', colors.GREEN); await io.wait(1500);
+
+  /* 2 echo: a second click behind you, less and less late */
+  io.log('part', 'echo'); io.say({ main: 'GO ON PRESSING', sub: '', head: 'SYNC', tone: 'amber', force: false, lampLabel: '' }); io.tell('go on pressing'); const drone = A.drone(0.03);
+  const steps = [+opt.delay, Math.min(+opt.delay, 420), 330, 240, 160, 90, 40, 0];
+  for (let i = 0; i < steps.length; i++) {
+    delay = steps[i]; const p = i / (steps.length - 1); like = p * 0.55; otherPos = [lerp(0.6, 0.25, p), -0.1, lerp(3.8, 0.8, p)]; drone.level(0.03 + p * 0.06); const n = btn.presses; const r = await io.until(() => btn.presses > n, 4500);
+    if (r === 'skip') break; if (!r) { io.log('did not press', 'the other one did'); await copy(i); } else { if (i === 1) io.say({ main: '' }); io.log('second click', delay + ' ms after theirs'); await io.release(3000); await io.wait(delay + 60); }
+  }
+  delay = null;
+
+  /* 3 it presses just before you would */
+  io.log('part', 'before you'); const med = median();
+  /* NOW: they want to press, and it presses 140 ms after the word, faster than a hand can. do they feel it was them? (wegner, I spy) */
+  const nowRound = async i => {
+    mode = 'late'; io.say({ main: V('toh.t.wait'), tone: 'amber' }); if (i === 3) io.tell('wait for now');      // presses while waiting only sound dull and do not count
+    const ready = performance.now() + rand(1300, 2500), r = await io.until(() => !btn.down && performance.now() > ready && performance.now() - btn.tUp > 600, 9000); if (r === 'skip') return 'skip';
+    like = 1; otherPos = [0.14, -0.3, -0.5]; io.say({ main: V('toh.t.now') }); const t0 = performance.now(), m = btn.presses, lead = V('toh.now'); await io.wait(lead);
+    if (btn.presses > m) { tally('HAND 1'); io.log('now', 'they were faster than it, ' + Math.round(btn.tDown - t0) + ' ms'); await io.release(1500); }
+    else { await copy(i); const after = btn.presses > m ? true : await io.until(() => btn.presses > m, 900); if (after === true) { tally('LATE', 'late'); io.log('now', 'pressed ' + Math.round(btn.tDown - t0) + ' ms after NOW, it pressed at ' + lead + ' ms'); await io.release(1500); } else io.log('now', 'did not press, it did'); }
+    mode = 'own'; io.say({ main: '' }); await io.wait(700);
+  };
+  for (let i = 0; i < 6; i++) {
+    if (i >= 3 && opt.prime !== 'off') { if (await nowRound(i) === 'skip') break; continue; }
+    const n = btn.presses; like = 0.6 + i * 0.06; otherPos = [i % 2 ? 0.5 : -0.5, -0.1, 0.6]; const lead = Math.max(150, med * lerp(0.85, 0.55, i / 5)), first = await io.until(() => btn.presses > n, lead); if (first === 'skip') break;
+    if (first === true) { other('down'); other('up', 0.09); tally('HAND 1', 'other'); io.log('same moment', 'both pressed'); await io.release(2000); }
+    else { await copy(i); mode = 'late'; const late = await io.until(() => btn.presses > n, 2400); if (late === true) { tally('LATE', 'late'); io.say({ main: 'ALREADY PRESSED', tone: 'red' }); io.log('too late', 'the other one was first'); await io.release(1500); await io.wait(750); } else io.log('waited', 'they did not press'); mode = 'own'; io.say({ main: '', tone: 'amber' }); }
+  }
+
+  /* 4 it no longer needs you: their own rhythm, around their head. its presses get counted as yours now */
+  io.log('part', 'alone'); mode = 'unknown'; like = 1; drone.level(0.12); io.say({ main: V('toh.t.dont'), sub: '', head: 'HAND 1 ACTIVE', tone: 'amber', swap: true, ghost: 1 }); io.tell('do not press'); await io.wait(1900); let warned = 0;
+  onPress = d => { if (!d) return; warned++; io.log('unknown hand'); tally('UNKNOWN', 'unknown'); io.say({ main: warned > 3 ? 'WHICH ONE IS YOU?' : 'UNKNOWN HAND', tone: 'red', alert: true }); A.blip(140, 0.25, 0.14); const back = [otherPos[0] > 0 ? -0.35 : 0.35, 0, 0.2]; A.click('down', back, { gain: 1.6, when: 0.22 }); A.click('up', back, { gain: 1.6, when: 0.34 }); setTimeout(() => { if (!io.dead && mode === 'unknown' && warned < 4) io.say({ main: V('toh.t.dont'), tone: 'amber', alert: false }); }, 1300); };
+  const free = performance.now() + V('toh.alone') * 1000; let i = 0, ang = Math.PI * 0.5; const gaps = rhythm.map(x => x.gap).filter(Boolean);
+  while (performance.now() < free && warned < 4) { ang += rand(0.3, 0.9); const rad = lerp(2.4, 0.45, clamp(i / 10, 0, 1)); otherPos = [Math.cos(ang) * rad * 0.8, -0.1, Math.abs(Math.sin(ang)) * rad + 0.1]; if (await copy(i, 'me') === 'skip') break; await io.until(() => warned >= 4, clamp(gaps[i % Math.max(1, gaps.length)] || 900, 250, 1900) * lerp(1, 0.6, clamp(i / 12, 0, 1))); i++; }
+  if (warned >= 4) await io.wait(900); onPress = null;
+
+  /* 5 which hand is yours */
+  io.log('part', 'which hand'); mode = 'own'; mirror = true; io.say({ tone: 'amber', alert: false, head: 'VERIFY', lamp: 0.4, lampLabel: 'HOLD' }); await ask(V('toh.t.which'), 'HOLD IF IT IS YOU', 'which hand is yours? hold if it is you.', 10000);
+  const mine = A.tone(196, FRONT, 0.15); io.say({ main: 'HAND FOUND', sub: 'KEEP HOLDING', lamp: 1 }); let kept = (await io.until(() => !btn.down, 3600)) !== true;
+  otherPos = [0.2, -0.1, 0.7]; other('down'); const theirs = A.tone(198.4, [0.2, 0, 0.7], 0.17); io.say({ main: 'TWO HANDS HOLDING', sub: '', tone: 'red', lamp: 1, ghost: 1 }); io.screen.line('HAND 1 HOLDING', colors.GREEN); io.screen.line('HAND ? HOLDING', colors.RED);
+  if (kept) kept = (await io.until(() => !btn.down, 4200)) !== true; io.say({ main: 'RELEASE ONE' }); io.tell('release one'); if (!kept) mine.stop(0.02);
+  const letGo = kept ? await io.until(() => !btn.down, 15000) : true; mine.stop(0.02); io.ramps.delete('lamp'); io.say({ lamp: 1 }); await io.wait(letGo ? 2600 : 400);
+  if (letGo || opt.ending === 'stay') { io.log('ending', 'they released, the other kept holding'); io.say({ main: 'HAND 1 STILL HOLDING', tone: 'green', lamp: 1 }); await io.wait(3600); }
+  else { io.log('ending', 'they kept holding'); theirs.stop(0.05); other('up'); io.say({ main: 'HAND 1 RELEASED. UNKNOWN HAND STILL HOLDING.', tone: 'red' }); await io.wait(4600); }
+  io.say({ main: V('toh.t.bye'), tone: 'amber', lamp: letGo ? 1 : 0.1 }); io.tell(V('toh.t.bye')); await io.wait(3400); io.say({ main: '' }); await io.wait(2600); mirror = false;
+  const left = lastEdge + V('toh.mirror') * 1000 + 300 - performance.now(); if (left > 0) { io.log('delay', 'their last presses come back 8 s late'); await io.wait(Math.min(left, V('toh.mirror') * 1000 + 1000)); }
+  theirs.stop(0.03); other('up'); drone.stop(0.1); hum.stop(0.1); io.say({ lamp: 0 }); await io.wait(700); await io.off();
+}
+
+PROTO.pieces.push({
+  id: 'the-other-hand', code: 'HD-02', title: 'THE OTHER HAND', skin: 'mac', needsMic: false, minutes: 'about 1.5 min', tune: ['toh', 'toh.text'], end: () => [V('toh.t.end'), V('toh.t.endSub')],
+  about: 'someone else is pressing too',
+  prep: '15+ only. No mic needed.',
+  consent: 'Nothing gets recorded, it only listens to the button. Someone else is pressing too. If you take the headphones off, I stop it.',
+  options: [
+    ['delay', 'first delay', [['500', 'half a second'], ['250', 'quarter of a second'], ['900', 'almost a second']]],
+    ['learn', 'presses before it starts', [['6', '6'], ['4', '4'], ['9', '9']]],
+    ['prime', 'NOW, it presses first (v4)', [['on', 'on'], ['off', 'off']]],
+    ['ending', 'ending', [['choice', 'depends on who lets go'], ['stay', 'the other always stays']]]
+  ], run
+});
+})();
+
+</script>
+<script>/* tune.js */
+/* the live variables panel. the same thing is used on the test page, in its own window and over the screen (V) */
+(() => {
+const { tune } = PROTO;
+const el = (t, a = {}, ...kids) => { const e = document.createElement(t); for (const k in a) { if (k === 'class') e.className = a[k]; else if (k.startsWith('on')) e[k] = a[k]; else e.setAttribute(k, a[k]); } e.append(...kids.filter(x => x != null)); return e; };
+const show = (d, v) => d.type !== 'num' ? '' : (+v).toFixed(d.step < 0.01 ? 3 : d.step < 0.1 ? 2 : d.step < 1 ? 1 : 0) + (d.unit ? ' ' + d.unit : '');
+
+PROTO.tunePanel = (root, groupsOf) => {
+  const rows = new Map();
+  const sync = k => {
+    for (const [key, r] of rows) {
+      if (k && k !== key) continue;
+      const v = tune.get(key);
+      if (!(r.d.type === 'text' && document.activeElement === r.input)) r.input.value = v;
+      r.out.textContent = show(r.d, v); r.row.classList.toggle('on', key in tune.vals);
+    }
+  };
+  const build = () => {
+    rows.clear();
+    root.replaceChildren(...groupsOf().map(g => {
+      const defs = tune.in(g); if (!defs.length) return null;
+      const box = el('fieldset', { class: 'tg' }, el('legend', {}, (tune.groups[g] || g) + ' ', el('button', { type: 'button', class: 'mini', onclick: () => tune.reset(g) }, 'reset')));
+      for (const d of defs) {
+        let input;
+        if (d.type === 'num') { input = el('input', { type: 'range', min: d.min, max: d.max, step: d.step }); input.oninput = () => tune.set(d.key, +input.value); input.onpointerup = () => input.blur(); }
+        else if (d.type === 'color') { input = el('input', { type: 'color' }); input.oninput = () => tune.set(d.key, input.value); }
+        else if (d.type === 'select') { input = el('select'); for (const [v, n] of d.options || []) input.add(new Option(n, v)); input.onchange = () => tune.set(d.key, input.value); }
+        else { input = el('input', { type: 'text', spellcheck: 'false', autocomplete: 'off' }); input.oninput = () => tune.set(d.key, input.value); input.onkeydown = e => { if (e.key === 'Enter') input.blur(); }; }
+        const out = el('output'), back = el('button', { type: 'button', class: 'mini', title: 'back to how it was', onclick: () => tune.set(d.key, undefined) }, '×');
+        const row = el('label', { class: 'tv' + (d.type === 'text' || d.type === 'select' ? ' text' : '') }, el('span', {}, d.label), input, out, back);
+        rows.set(d.key, { d, input, out, row }); box.append(row);
+      }
+      return box;
+    }).filter(Boolean));
+    sync(null);
+  };
+  tune.on(sync); build();
+  return { build };
+};
+
+/* everything that is not the default, as text you can paste into the board or a message */
+PROTO.tuneText = () => { const c = tune.changed(); return c.length ? c.map(([k, v]) => `${tune.defs[k].label} (${k}): ${v}`).join('\n') : 'nothing changed, all default'; };
+
+/* the same look as the test sheet */
+const css = `
+.tune { display:grid; gap:10px }
+.tg { border:1px solid #151515; padding:4px 10px 8px; margin:0; min-width:0 }
+.tg legend { font:15px "Courier New", Courier, monospace; padding:0 4px }
+.tv { display:grid; grid-template-columns:minmax(0,1fr) 150px 72px 24px; gap:8px; align-items:center; font:15px/1.25 "Times New Roman", Times, serif; padding:3px 0 }
+.tv.text { grid-template-columns:minmax(0,0.8fr) minmax(0,1.4fr) 0 24px }
+.tv input[type=range] { width:100%; accent-color:#151515; padding:0; border:0 }
+.tv input[type=color] { width:52px; height:24px; padding:0 2px; border:1px solid #151515; background:#fff }
+.tv input[type=text], .tv select { font:14px "Courier New", Courier, monospace; padding:3px 6px; border:1px solid #151515; min-width:0; background:#fff; color:#151515; border-radius:0 }
+.tv output { font:13px "Courier New", Courier, monospace; text-align:right; white-space:nowrap }
+.tv.on > span::after { content:" *"; color:#c9321f; font-weight:700 }
+.mini { font:12px "Courier New", Courier, monospace; padding:0 6px; border:1px solid #151515; background:#fff; color:#151515; cursor:pointer; border-radius:0; min-width:0 }
+.mini:hover { background:#f1f1f1 }`;
+document.head.append(el('style', {}, css));
+})();
+
+</script>
+<script>
+/* which page is this: the test page, or the live variables window (?controls) */
+window.ONEBUTTON_PAGE = new URLSearchParams(location.search).has('controls') ? 'controls' : 'test';
+for (const s of document.querySelectorAll('style[data-page]')) if (s.dataset.page !== ONEBUTTON_PAGE) s.remove();
+document.body.appendChild(document.getElementById('page-' + ONEBUTTON_PAGE).content.cloneNode(true));
+if (ONEBUTTON_PAGE === 'controls') document.title = 'live variables';
+</script>
+<script>
+if (ONEBUTTON_PAGE === 'test') {
+
+(() => {
+const { OneButton, Sound, Screen, Run, store, pieces, tune, V, clamp } = PROTO, $ = id => document.getElementById(id);
+const btn = new OneButton(), sound = new Sound(); let screen = null, run = null, last = null, starting = false, closeCard = null, pendingNext = false;
+const fmt = t => { t = Math.round(t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let sel = pieces.find(p => p.id === store.get('piece')) || pieces[0];
+$('fileWarn').hidden = location.protocol !== 'file:';
+$('vol').value = V('all.volume'); $('vol').oninput = e => tune.set('all.volume', +e.target.value);
+const showBtn = () => { $('btnName').textContent = btn.map.label; }; showBtn();
+btn.probe = d => { if (!btn.learnCb) { $('btnTry').textContent = d ? 'down' : 'up'; $('btnTry').className = d ? 'bad' : 'ok'; } };
+
+function draw() {
+  $('pieces').replaceChildren(...pieces.map(p => { const b = document.createElement('button'); b.className = 'piece'; b.setAttribute('aria-pressed', p === sel); const t = document.createElement('b'), a = document.createElement('span'), m = document.createElement('span'); t.textContent = p.title; a.textContent = p.about; m.textContent = p.minutes + (p.needsMic ? ', needs mic' : ''); b.append(t, a, m); b.onclick = () => { sel = p; store.set('piece', p.id); draw(); }; return b; }));
+  const all = [...sel.options, ['screen', 'screen (4.2)', [['full', 'full'], ['line', 'one line'], ['none', 'nothing']]], ['guide', 'voice that explains', [['auto', 'if they get stuck'], ['always', "always (can't read the screen)"], ['off', 'never']]], ['hearing', 'ears', [['both', 'both'], ['one', 'one (mono)']]]], saved = store.get('opt.' + sel.id, {});
+  $('opts').replaceChildren(...all.map(([id, label, vals]) => { const l = document.createElement('label'); l.textContent = label; const s = document.createElement('select'); s.id = 'opt-' + id; vals.forEach(([v, n]) => s.add(new Option(n, v))); if (vals.some(v => v[0] === saved[id])) s.value = saved[id]; s.onchange = () => { saved[id] = s.value; store.set('opt.' + sel.id, saved); }; l.append(s); return l; }));
+  $('prep').textContent = sel.prep || '15+ only.'; $('say').textContent = '"' + (sel.consent || 'If you take the headphones off, I stop it.') + '"';      // what i say before it starts, different per piece
+  $('micSec').hidden = !sel.needsMic; ready(); tp?.build(); lp?.build();
+}
+function options() { const o = {}; sel.options.forEach(([id]) => o[id] = $('opt-' + id).value); for (const k of ['screen', 'guide', 'hearing']) o[k] = $('opt-' + k).value; return o; }
+function ready() { const ok = !sel.needsMic || sound.hasMic; $('start').disabled = !ok; $('startMsg').textContent = ok ? '' : 'turn the mic on first'; $('startMsg').className = ok ? '' : 'bad'; }
+
+$('learn').onclick = async e => { e.target.blur(); $('btnTry').textContent = 'press it now'; await btn.learn(); showBtn(); $('btnTry').textContent = 'ok'; };
+document.querySelectorAll('[data-ear]').forEach(b => b.onclick = async () => { await sound.start(); const p = { l: [-1, 0, 0], r: [1, 0, 0], b: [0, 0, 1] }[b.dataset.ear]; b.dataset.ear === 'b' ? [0, 600, 1200].forEach(ms => setTimeout(() => sound.step([0, 0, 2.2 - ms / 800], { gain: 1.6 }), ms)) : sound.click('down', p, { gain: 1.2 }); });
+$('micBtn').onclick = async () => { try { await sound.openMic(); $('micMsg').textContent = 'on, say something'; $('micMsg').className = 'ok'; } catch (e) { $('micMsg').textContent = e.name === 'NotAllowedError' ? 'blocked. allow the mic in the address bar and try again' : e.name === 'NotFoundError' ? 'no mic found. on a Mac this usually means macOS is blocking Firefox: quit Firefox (cmd Q), open it again, press turn on and click Allow when the Mac asks' : e.message; $('micMsg').className = 'bad'; } ready(); };
+setInterval(() => { if (!run && sound.ctx && sound.hasMic) $('loud').hidden = sound.quantile(0.3, 4) < 0.012; if (!run) $('lvl').style.width = Math.min(100, Math.sqrt(sound.level) * 220) + '%'; }, 60);
+
+$('start').onclick = async e => {
+  if (run || starting) return; starting = true; e.target.blur(); await sound.start(); sound.stopAll();
+  $('stage').hidden = false; try { const fs = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen; if (fs) await Promise.race([Promise.resolve(fs.call(document.documentElement)).catch(() => {}), new Promise(r => setTimeout(r, 900))]); } catch {}
+  try { screen = screen || new Screen($('cv')); } catch (err) { starting = false; $('stage').hidden = true; $('startMsg').textContent = 'The screen could not start: ' + err.message; return; }
+  if (!screen.bound) { btn.attachPointer($('cv')); screen.bound = true; }
+  screen._size(); run = new Run(sel, options(), { sound, btn, screen }); window.PROTO.run = run; starting = false; sound.setMono(run.opt.hearing === 'one'); screen.start();
+  const res = await run.go(); last = { piece: sel, opt: run.opt, events: run.events, res, when: new Date() }; run = null; $('live').hidden = true;
+  if (res !== 'stopped') await endCard();
+  screen.stop(); $('stage').hidden = true; try { if (document.fullscreenElement) await document.exitFullscreen(); } catch {}
+  after(); if (pendingNext) { pendingNext = false; nextPerson(); }
+};
+/* the person never sees this page: the screen stays on the end card until I press Enter */
+function endCard() {
+  const [main, sub] = (typeof sel.end === 'function' ? sel.end() : sel.end) || ['THE END', ''], t0 = performance.now();
+  screen.reset(); screen.set({ id: sel.code, skin: sel.skin, main, sub, force: true, power: 0, lamp: 0, t0 });
+  const on = setInterval(() => { screen.s.power = Math.min(1, (performance.now() - t0) / 700); }, 16);
+  return new Promise(r => {
+    const done = () => { closeCard = null; clearInterval(on); removeEventListener('keydown', key); $('stage').removeEventListener('dblclick', done); document.removeEventListener('fullscreenchange', fs); r(); }; closeCard = done;
+    const key = e => { if ((e.code === 'Enter' || e.code === 'Escape') && performance.now() - t0 > 800) done(); };
+    const fs = () => { if (!document.fullscreenElement) done(); };
+    addEventListener('keydown', key); $('stage').addEventListener('dblclick', done); document.addEventListener('fullscreenchange', fs);
+  });
+}
+const mine = code => btn.map.type === 'key' && btn.map.code === code;
+addEventListener('keydown', e => {
+  if (!run || e.target?.closest?.('input[type=text], textarea')) return;
+  if (e.code === 'Escape') run.stop();
+  if (e.code === 'KeyN' && !mine('KeyN')) run.skip = true;
+  if (e.code === 'KeyV' && !mine('KeyV')) $('live').hidden = !$('live').hidden;
+});
+$('liveClose').onclick = () => { $('live').hidden = true; };
+
+/* live variables: here, over the screen (V), and in their own window */
+const groupsOf = () => [...(sel.tune || []), sel.skin, 'screen', 'sound'];
+const logWait = {};
+var tp = PROTO.tunePanel($('tunePanel'), groupsOf), lp = PROTO.tunePanel($('livePanel'), groupsOf);
+tune.on(k => {
+  if (!k || k === 'all.volume') { sound.setVolume(V('all.volume')); $('vol').value = V('all.volume'); }
+  if (!run) return; const key = k || '*'; clearTimeout(logWait[key]);        // a slider being dragged is logged once, when it stops
+  logWait[key] = setTimeout(() => { if (run) run.log('variable', k ? k + ' = ' + tune.get(k) : 'changed in the other window'); }, 600);
+});
+$('pop').onclick = () => window.open(location.pathname + '?controls', 'onebutton-controls', 'width=480,height=900');
+const flash = t => { $('tmsg').textContent = t; setTimeout(() => $('tmsg').textContent = '', 2500); };
+$('tcopy').onclick = async () => { const t = PROTO.tuneText(); try { await navigator.clipboard.writeText(t); flash('copied'); } catch { flash(t); } };
+$('treset').onclick = () => { if (confirm('Put every variable back to how it was?')) tune.reset(); };
+const ch = 'BroadcastChannel' in window ? new BroadcastChannel('onebutton') : null;
+if (ch) {
+  ch.onmessage = e => {
+    const m = e.data; if (m.type === 'hello') { btn.remoteSeen = performance.now(); return; } if (m.type !== 'cmd') return;
+    if (m.cmd === 'key') return btn.remote(!!m.down);                          // the button, pressed while the controls window had focus
+    if (m.cmd === 'note') { ch.postMessage({ type: 'noted', at: note(m.text), text: m.text }); return; }
+    if (m.cmd === 'next') return nextPerson();
+    if (!run) return; if (m.cmd === 'skip') run.skip = true; if (m.cmd === 'stop') run.stop();
+  };
+  setInterval(() => {
+    const parts = run ? run.events.filter(x => x.type === 'part') : [], t = run ? (performance.now() - run.t0) / 1000 : 0;
+    $('liveStat').textContent = run ? [Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'), parts.at(-1)?.detail].filter(Boolean).join(' · ') : '';
+    ch.postMessage({ type: 'status', running: !!run, piece: sel.id, title: sel.title, time: $('liveStat').textContent.split(' · ')[0], part: parts.at(-1)?.detail || '', main: screen?.s.main || '', card: !!closeCard, unsaved: !!last && !last.saved, person: $('person').value });
+  }, 500);
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && run) run.stop(); });
+
+const csv = v => '"' + String(v).replace(/"/g, '""') + '"', OBS = ['o1', 'o2', 'o3', 'o4', 'o5'];
+function after() {
+  const ev = last.events, n = t => ev.filter(e => e.type === t).length, holds = ev.filter(e => e.type === 'release').map(e => parseFloat(e.detail.split(' ')[1]) || 0);
+  $('after').hidden = false; $('afterTitle').textContent = last.piece.title + (last.res === 'finished' ? ', done' : last.res === 'stopped' ? ', stopped early' : ', something broke');
+  $('afterSum').textContent = `${Math.round(ev.at(-1)?.t || 0)} s, ${n('press')} presses, longest hold ${Math.max(0, ...holds).toFixed(1)} s` + (last.res.startsWith('error') ? ' ' + last.res : '');
+  last.scary = null; table(); strip(); $('scaryOut').textContent = '';
+  OBS.forEach(i => $(i).value = ''); $('afterMsg').textContent = ''; $('after').scrollIntoView({ block: 'start' });
+}
+function table() { $('log').replaceChildren(...last.events.filter(e => e.type !== 'press').map(e => { const r = document.createElement('tr'); for (const v of [e.t.toFixed(1) + ' s', e.type, e.detail]) { const c = document.createElement('td'); c.textContent = v; r.append(c); } return r; })); }
+
+/* the run as a strip: which part, when they held the button, my notes. they tap where it was worst */
+const SL = 10, SR = 710, span = () => Math.max(1, last?.events.at(-1)?.t || 1), sx = t => SL + (SR - SL) * t / span();
+const partAt = t => last.events.filter(e => e.type === 'part' && e.t <= t).at(-1)?.detail || 'start';
+function strip(hover = null) {
+  if (!last) return; const ev = last.events, T = span(), parts = [{ t: 0, detail: 'start' }, ...ev.filter(e => e.type === 'part')], wob = i => (Math.sin(i * 12.9898) * 43758.5453 % 1) * 0.9;
+  let o = '<svg viewBox="0 0 720 100" xmlns="http://www.w3.org/2000/svg" font-family="Courier New, Courier, monospace" font-size="11" fill="#151515">';
+  parts.forEach((p, i) => { const x = sx(p.t), nx = sx(parts[i + 1]?.t ?? T), room = Math.floor((nx - x - 4) / 6.7); o += `<line x1="${x}" y1="3" x2="${x + wob(i)}" y2="62" stroke="#9a9a9a"/>`; if (room >= 3) o += `<text x="${x + 3}" y="13">${esc(p.detail.length > room ? p.detail.slice(0, room - 1) + '.' : p.detail)}</text>`; });
+  let down = null; const bars = []; for (const e of ev) { if (e.type === 'press') down = e.t; if (e.type === 'release' && down !== null) { bars.push([down, e.t]); down = null; } } if (down !== null) bars.push([down, T]);
+  bars.forEach(([a, b]) => { o += `<rect x="${sx(a)}" y="24" width="${Math.max(1.2, sx(b) - sx(a))}" height="28" />`; });
+  o += `<path d="M${SL} 52.5 L${SR / 2} ${52.5 + wob(7)} L${SR} 52.5" stroke="#151515" fill="none"/>`;
+  ev.filter(e => e.type === 'note').forEach(e => { o += `<path d="M${sx(e.t)} 55 l-4.5 8 h9 z" fill="#ffd800" stroke="#151515"><title>${esc(fmt(e.t) + ' ' + e.detail)}</title></path>`; });
+  const step = [1, 2, 5, 10, 30, 60].find(s => T / s <= 14) || 120; o += `<line x1="${SL}" y1="68" x2="${SR}" y2="68" stroke="#151515"/>`;
+  for (let t = 0; t <= T + 0.01; t += step) o += `<line x1="${sx(t)}" y1="68" x2="${sx(t)}" y2="73" stroke="#151515"/><text x="${sx(t)}" y="86" text-anchor="middle">${fmt(t)}</text>`;
+  if (hover !== null) o += `<line x1="${sx(hover)}" y1="2" x2="${sx(hover)}" y2="66" stroke="#151515" stroke-dasharray="2 3"/>`;
+  if (last.scary !== null) { const x = sx(last.scary), right = x > 600; o += `<path d="M${x - 0.6} 0 L${x + 0.8} 34 L${x - 0.4} 70" stroke="#c9321f" stroke-width="3.2" fill="none" stroke-linecap="round"/><text x="${right ? x - 6 : x + 6}" y="99" fill="#c9321f" text-anchor="${right ? 'end' : 'start'}" font-weight="700">most scared ${fmt(last.scary)}</text>`; }
+  $('strip').innerHTML = o + '</svg>'; $('strip').setAttribute('aria-valuemax', Math.round(T));
+}
+const atX = e => { const r = $('strip').getBoundingClientRect(); return clamp(((e.clientX - r.left) * 720 / r.width - SL) / (SR - SL), 0, 1) * span(); };
+function setScary(t) {
+  last.scary = t; const txt = fmt(t) + ' (' + partAt(t) + ')'; $('scaryOut').textContent = 'most scared at ' + txt; $('strip').setAttribute('aria-valuenow', Math.round(t)); $('strip').setAttribute('aria-valuetext', txt);
+  if (!$('o3').value || $('o3').value === last.autoO3) { $('o3').value = txt; last.autoO3 = txt; } strip();
+}
+$('strip').onpointerdown = e => { if (!last) return; e.preventDefault(); $('strip').setPointerCapture?.(e.pointerId); $('strip').dragging = true; setScary(atX(e)); };
+$('strip').onpointermove = e => { if (!last) return; const t = atX(e); if ($('strip').dragging) return setScary(t); strip(t); if (last.scary === null) $('scaryOut').textContent = fmt(t) + ' (' + partAt(t) + ')'; };
+$('strip').onpointerup = $('strip').onpointercancel = () => { $('strip').dragging = false; };
+$('strip').onpointerleave = () => { if (!last) return; strip(); if (last.scary === null) $('scaryOut').textContent = ''; };
+$('strip').onkeydown = e => { if (!last || !['ArrowLeft', 'ArrowRight'].includes(e.code)) return; e.preventDefault(); setScary(clamp((last.scary ?? span() / 2) + (e.code === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1), 0, span())); };
+
+/* notes with the time: while it runs they go at that moment, after the run at the end */
+function note(text) {
+  text = String(text || '').trim(); if (!text) return null;
+  if (run) { const t = (performance.now() - run.t0) / 1000; run.log('note', text); return fmt(t); }
+  if (last) { last.events.push({ t: last.events.at(-1)?.t || 0, type: 'note', detail: '(after the run) ' + text }); last.saved = false; table(); strip(); return 'after the run'; }
+  return null;
+}
+const noteField = (input, msg) => { input.onkeydown = e => { if (e.key !== 'Enter') return; const at = note(input.value); if (msg) msg.textContent = at ? 'noted at ' + at : 'nothing running, not noted'; if (at) { input.value = ''; input.blur(); } setTimeout(() => { if (msg) msg.textContent = ''; }, 2500); }; };
+noteField($('liveNote'), $('liveNoteMsg')); noteField($('afterNote'), $('afterMsg'));
+
+/* next person: the recordings go, the log and the sheet are cleared, the variables stay */
+function nextPerson() {
+  if (run) { pendingNext = true; run.stop(); return; }
+  if (closeCard) { pendingNext = true; closeCard(); return; }
+  sound.wipe(); last = null; $('after').hidden = true; $('log').replaceChildren(); $('strip').replaceChildren(); $('scaryOut').textContent = ''; OBS.forEach(i => $(i).value = '');
+  const m = /^(.*?)(\d+)$/.exec($('person').value.trim()); if (m) $('person').value = m[1] + (+m[2] + 1);
+  scrollTo(0, 0); $('startMsg').textContent = 'ready for ' + ($('person').value || 'the next person'); $('startMsg').className = 'ok';
+}
+$('next').onclick = () => { if (last && !last.saved && !confirm('The log for ' + ($('person').value || 'this person') + ' is not downloaded yet. Clear it anyway?')) return; nextPerson(); };
+$('copy').onclick = async () => { const row = [$('testNo').value, $('person').value, last.piece.title, ...OBS.map(i => $(i).value)].join('\t'); try { await navigator.clipboard.writeText(row); $('afterMsg').textContent = 'copied'; } catch { $('afterMsg').textContent = row; } };
+$('dl').onclick = () => { const head = [['test', $('testNo').value], ['person', $('person').value], ['prototype', last.piece.title], ['date', last.when.toLocaleString()], ['result', last.res], ['version', '5.2'], ['most scared at', last.scary === null ? '' : last.scary.toFixed(1) + ' s (' + partAt(last.scary) + ')'], ...OBS.map(i => [$(i).parentElement.firstChild.textContent, $(i).value]), ...Object.entries(last.opt), ...tune.changed().map(([k, v]) => ['variable ' + k, v])].map(r => r.map(csv).join(',')).join('\n'); const body = last.events.map(e => [e.t.toFixed(2), e.type, e.detail].map(csv).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([head + '\n\nseconds,event,detail\n' + body], { type: 'text/csv' })); a.download = `${last.piece.id}_${$('person').value || 'person'}_${last.when.toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`; a.click(); last.saved = true; setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+window.PROTO.app = { btn, sound, get screen() { return screen; }, get last() { return last; }, ready };
+draw();
+})();
+
+}
+</script>
+<script>
+if (ONEBUTTON_PAGE === 'controls') {
+
+(() => {
+const { tune, pieces, store } = PROTO, $ = id => document.getElementById(id), ch = 'BroadcastChannel' in window ? new BroadcastChannel('onebutton') : null;
+const sel = () => pieces.find(p => p.id === store.get('piece')) || pieces[0];
+const panel = PROTO.tunePanel($('panel'), () => [...sel().tune, sel().skin, 'screen', 'sound']);
+let shown = sel().id;
+addEventListener('storage', e => { if (e.key === 'onebutton.piece' && sel().id !== shown) { shown = sel().id; panel.build(); } });
+let seen = 0, st = {};
+if (ch) ch.onmessage = e => {
+  const m = e.data;
+  if (m.type === 'noted') { $('noteMsg').textContent = m.at ? 'noted at ' + m.at : 'nothing running and no run to add it to, not noted'; if (m.at) $('note').value = ''; setTimeout(() => $('noteMsg').textContent = '', 3000); return; }
+  if (m.type !== 'status') return; seen = Date.now(); st = m;
+  $('status').textContent = m.running ? [m.title, m.time, m.part, m.main && '"' + m.main + '"'].filter(Boolean).join('  ·  ') : m.card ? 'end card is showing (Enter on the test page, or next person)' : ['nothing running', m.title + ' selected', m.person && 'person ' + m.person, m.unsaved && 'log not downloaded yet'].filter(Boolean).join('  ·  ');
+  if (m.piece && m.piece !== shown) { shown = m.piece; panel.build(); }
+};
+setInterval(() => { if (Date.now() - seen > 3000) $('status').textContent = 'the test page is closed or in another browser'; }, 1000);
+const send = (cmd, more = {}) => ch && ch.postMessage({ type: 'cmd', cmd, ...more });
+$('skip').onclick = () => send('skip'); $('stop').onclick = () => send('stop');
+$('next').onclick = () => { const q = st.running ? 'A run is going. Stop it and get ready for the next person?' : st.unsaved || st.card ? 'The log of this run is not downloaded yet. Clear it anyway?' : ''; if (q && !confirm(q)) return; send('next'); $('msg').textContent = 'ready for the next person'; setTimeout(() => $('msg').textContent = '', 2500); };
+$('note').onkeydown = e => { if (e.key !== 'Enter') return; if ($('note').value.trim()) send('note', { text: $('note').value.trim() }); $('note').blur(); };
+/* the arcade button keeps working when this window is in front: its key (or pad button) is sent to the test page */
+const map = () => store.get('button', { type: 'key', code: 'Space', label: 'Space bar' }), typing = e => !!e.target?.closest?.('textarea, select, input:not([type=range]):not([type=color]):not([type=button])');
+for (const [ev, down] of [['keydown', true], ['keyup', false]]) addEventListener(ev, e => { const m = map(); if (m.type !== 'key' || e.code !== m.code || typing(e)) return; e.preventDefault(); send('key', { down }); });
+const pads = {}; const poll = () => { if (document.hasFocus()) { const m = map(); let list = []; try { list = navigator.getGamepads?.() || []; } catch {} for (const p of list) if (p && m.type === 'pad') { const is = !!p.buttons[m.index]?.pressed, k = p.index; if (pads[k] !== is) { pads[k] = is; send('key', { down: is }); } } } requestAnimationFrame(poll); }; poll();
+setInterval(() => ch && ch.postMessage({ type: 'hello' }), 1000); ch && ch.postMessage({ type: 'hello' });
+const hint = () => { const m = map(), typed = m.type === 'key' && /^(Space|Key.|Digit.|Minus|Equal|Comma|Period|Slash|Semicolon|Quote|Backquote|Bracket.+|Backslash)$/.test(m.code); $('noteHint').hidden = !typed; $('noteHint').textContent = 'While you type here the button (' + m.label + ') types instead of pressing. Press Enter and it works again.'; };
+$('note').onfocus = hint; $('note').onblur = () => { $('noteHint').hidden = true; };
+$('copy').onclick = async () => { const t = PROTO.tuneText(); try { await navigator.clipboard.writeText(t); $('msg').textContent = 'copied'; } catch { $('msg').textContent = t; } setTimeout(() => $('msg').textContent = '', 2500); };
+$('all').onclick = () => { if (confirm('Put every variable back to how it was?')) tune.reset(); };
+})();
+
+}
+</script>
+</body>
+</html>
