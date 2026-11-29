@@ -64,7 +64,7 @@ button:hover { background:#f1f1f1 }
 <body>
 <template id="page-test">
 <main id="setup">
-  <div><h1>test setup <small style="font:400 15px 'Courier New',monospace;transform:none;display:inline-block">v5.3</small></h1><p>for me. whoever is testing only gets the screen, the headphones and the button.</p></div>
+  <div><h1>test setup <small style="font:400 15px 'Courier New',monospace;transform:none;display:inline-block">v5.3.1</small></h1><p>for me. whoever is testing only gets the screen, the headphones and the button.</p></div>
   <section id="fileWarn" hidden><h2 class="bad">wrong way to open this</h2><p>The mic won't work like this. Close it and open <kbd>start.command</kbd>.</p></section>
   <section><h2>which one</h2><div class="pieces" id="pieces"></div></section>
   <section><h2>button</h2><div class="row"><span>now: <b id="btnName"></b></span><button id="learn">change</button><span id="btnTry" class="ok"></span></div><p>Click change and press the arcade button once. Press it again to check it says down / up. Mouse click on the screen works too if the button dies.</p></section>
@@ -141,6 +141,7 @@ tune.def('sound', 'all.volume', { label: 'volume', min: 0.1, max: 1, step: 0.05,
   .def('screen', 'look.bloom', { label: 'glow', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
   .def('screen', 'look.glitch', { label: 'glitch', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
   .def('screen', 'look.wobble', { label: 'hand drawn wobble', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
+  .def('screen', 'look.flicker', { label: 'flicker: the screen pulsing, the rolling band, lines redrawing (1 = how it was up to 5.3)', unit: '×', min: 0, max: 2, step: 0.01, value: 0.33 })
   .def('screen', 'look.bright', { label: 'brightness', unit: '×', min: 0.1, max: 1, step: 0.05, value: 1 })
   .def('screen', 'look.dark', { label: 'dark when there are no words (1 = black)', unit: '', min: 0, max: 1, step: 0.05, value: 0 });
 /* the last press: they delete what was recorded of them (LAST CHANNEL, DO NOT MOVE) */
@@ -466,7 +467,7 @@ class Screen {
   _gl() {
     const gl = this.gl = this.cv.getContext('webgl', { antialias: false, alpha: false }); if (!gl) return;
     const vs = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-    const fs = `precision mediump float;varying vec2 v;uniform sampler2D t;uniform float time,glitch,power,calm,lit;uniform vec2 res;uniform vec3 look;
+    const fs = `precision mediump float;varying vec2 v;uniform sampler2D t;uniform float time,glitch,power,calm,lit,flick;uniform vec2 res;uniform vec3 look;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     vec3 tx(vec2 u){if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)return vec3(0.);return texture2D(t,u).rgb;}
     void main(){float ar=res.x/res.y;vec2 u=v*2.-1.;if(ar>1.3333)u.x*=ar/1.3333;else u.y*=1.3333/ar;u*=1.04;
@@ -477,7 +478,7 @@ class Screen {
     vec2 px=vec2(1./480.,1./360.);float o=.9+glitch*3.;vec3 c=vec3(tx(q+vec2(px.x*o*.7,0.)).r,tx(q).g,tx(q-vec2(px.x*o*.7,0.)).b);
     vec3 b=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.7854;b+=tx(q+vec2(cos(a),sin(a))*px*3.2);b+=tx(q+vec2(cos(a+.4),sin(a+.4))*px*6.5)*.6;}c+=b*look.z;
     c*=1.-look.x+look.x*sin(q.y*360.*6.2832);c+=(h(floor(q*vec2(240.,180.))+time)-.5)*look.y*(1.-calm*.7);
-    c*=1.+.05*(1.-calm)*smoothstep(.12,0.,abs(fract(time*.11)-q.y));c*=1.-.28*dot(u,u)*.6;c*=1.+.018*(1.-calm)*sin(time*37.);
+    c*=1.+.05*flick*(1.-calm)*smoothstep(.12,0.,abs(fract(time*.11)-q.y));c*=1.-.28*dot(u,u)*.6;c*=1.+.018*flick*(1.-calm)*sin(time*37.);
     c*=smoothstep(1.02,.985,e.x)*smoothstep(1.02,.985,e.y);c*=mix(2.2,1.,smoothstep(0.,.5,power))*smoothstep(0.,.02,power);
     gl_FragColor=vec4((c+vec3(.010,.006,.004)*step(.02,power))*lit,1.);}`;
     const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -485,14 +486,14 @@ class Screen {
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const l = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    this.u = {}; for (const n of ['time', 'glitch', 'power', 'calm', 'res', 'look', 'lit']) this.u[n] = gl.getUniformLocation(p, n);
+    this.u = {}; for (const n of ['time', 'glitch', 'power', 'calm', 'res', 'look', 'lit', 'flick']) this.u[n] = gl.getUniformLocation(p, n);
   }
   /* dark screen: with no words on it the screen sinks into black, words bring it back fast */
   _lit() { const s = this.s, want = V('look.bright') * (s.main || s.sub || s.force ? 1 : 1 - V('look.dark')); this.lit = this.lit === undefined ? want : this.lit + (want - this.lit) * (want > this.lit ? 0.25 : 0.035); return this.lit; }
   frame() {
     this.paint(); const gl = this.gl, lit = this._lit();
     if (!gl) { const c = this.cv.getContext('2d'); if (c) { c.imageSmoothingEnabled = false; c.drawImage(this.buf, 0, 0, this.cv.width, this.cv.height); if (lit < 1) { c.fillStyle = `rgba(0,0,0,${1 - lit})`; c.fillRect(0, 0, this.cv.width, this.cv.height); } } return; }
-    gl.uniform1f(this.u.lit, lit);
+    gl.uniform1f(this.u.lit, lit); gl.uniform1f(this.u.flick, clamp(V('look.flicker'), 0, 2));
     gl.viewport(0, 0, this.cv.width, this.cv.height); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.buf);
     gl.uniform1f(this.u.time, (performance.now() / 1000) % 1000); gl.uniform1f(this.u.glitch, this.s.glitch * (this.calm ? 0.3 : 1) * V('look.glitch')); gl.uniform1f(this.u.power, this.s.power); gl.uniform1f(this.u.calm, this.calm ? 1 : 0); const lk = this.look ? this.look() : [0.2, 0.045, 0.055]; gl.uniform3f(this.u.look, lk[0], lk[1], lk[2]); gl.uniform2f(this.u.res, this.cv.width, this.cv.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -587,8 +588,9 @@ tune.def('radio', 'radio.bg', { type: 'color', label: 'background', value: '#0c0
   .def('walkie', 'walkie.phone', { type: 'color', label: 'phone screen', value: '#cfd9e8' }).def('walkie', 'walkie.torch', { type: 'color', label: 'torch at the end', value: '#f1d9a2' })
   .def('mac', 'mac.bg', { type: 'color', label: 'paper', value: '#e6e6df' }).def('mac', 'mac.ink', { type: 'color', label: 'ink', value: '#141414' });
 const P = Screen.prototype, TAU = Math.PI * 2;
-let boil = 0;                                                   // lines get redrawn a little differently a few times a second
-const rnd = n => { const x = Math.sin(n * 127.1 + boil * 311.7) * 43758.5453; return x - Math.floor(x) - 0.5; };
+let boil = 0, flick = 1, rest = 0;                              // lines get redrawn a little differently a few times a second
+const r0 = (n, b) => { const x = Math.sin(n * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x) - 0.5; };
+const rnd = n => r0(n, 7) * rest + r0(n, boil) * flick;          // look.flicker: how much of the wobble moves. the rest stays put, so the lines keep their hand drawn shape
 const still = n => { const x = Math.sin(n * 78.233) * 12543.21; return x - Math.floor(x) - 0.5; };
 function stroke(g, pts, w, amp, seed) { amp *= V('look.wobble'); g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => { const X = x + rnd(seed + i) * amp, Y = y + rnd(seed + i + 50) * amp; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke(); }
 function line(g, x1, y1, x2, y2, w = 1.5, amp = 1.6, seed = 1) { const n = Math.max(2, Math.round(Math.hypot(x2 - x1, y2 - y1) / 26)), pts = []; for (let i = 0; i <= n; i++) pts.push([lerp(x1, x2, i / n), lerp(y1, y2, i / n)]); stroke(g, pts, w, amp, seed); }
@@ -804,7 +806,7 @@ P.hand = function (x, y, k, fill, dir, ink, alpha = 1, dashed = dir < 0) {
 };
 const LOOK = { walkie: [0.12, 0.075, 0.05], radio: [0.16, 0.06, 0.045], guard: [0.26, 0.13, 0.03], mac: [0.07, 0.025, 0.015] };
 P.paint = function () {
-  boil = Math.floor(performance.now() / (this.calm ? 1200 : 260)) % 4; const s = this.s, g = this.g; g.lineWidth = 1; g.setLineDash([]);
+  boil = Math.floor(performance.now() / (this.calm ? 1200 : 260)) % 4; flick = clamp(V('look.flicker'), 0, 2); rest = Math.sqrt(Math.max(0, 1 - flick * flick)); const s = this.s, g = this.g; g.lineWidth = 1; g.setLineDash([]);
   if (s.mode === 'none' && !s.force) { g.fillStyle = '#060505'; g.fillRect(0, 0, this.W, this.H); if (s.lamp > 0.02) this.dot(s, this.W / 2, this.H / 2, 11, '#d8452e', '#3a3230'); return; }
   (SKINS[s.skin] || SKINS.radio).call(this, s, this.W, this.H);
 };
@@ -1488,7 +1490,7 @@ function nextPerson() {
 }
 $('next').onclick = () => { if (last && !last.saved && !confirm('The log for ' + ($('person').value || 'this person') + ' is not downloaded yet. Clear it anyway?')) return; nextPerson(); };
 $('copy').onclick = async () => { const row = [$('testNo').value, $('person').value, last.piece.title, ...OBS.map(i => $(i).value)].join('\t'); try { await navigator.clipboard.writeText(row); $('afterMsg').textContent = 'copied'; } catch { $('afterMsg').textContent = row; } };
-$('dl').onclick = () => { const head = [['test', $('testNo').value], ['person', $('person').value], ['prototype', last.piece.title], ['date', last.when.toLocaleString()], ['result', last.res], ['version', '5.3'], ['most scared at', last.scary === null ? '' : last.scary.toFixed(1) + ' s (' + partAt(last.scary) + ')'], ...OBS.map(i => [$(i).parentElement.firstChild.textContent, $(i).value]), ...Object.entries(last.opt), ...tune.changed().map(([k, v]) => ['variable ' + k, v])].map(r => r.map(csv).join(',')).join('\n'); const body = last.events.map(e => [e.t.toFixed(2), e.type, e.detail].map(csv).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([head + '\n\nseconds,event,detail\n' + body], { type: 'text/csv' })); a.download = `${last.piece.id}_${$('person').value || 'person'}_${last.when.toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`; a.click(); last.saved = true; setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+$('dl').onclick = () => { const head = [['test', $('testNo').value], ['person', $('person').value], ['prototype', last.piece.title], ['date', last.when.toLocaleString()], ['result', last.res], ['version', '5.3.1'], ['most scared at', last.scary === null ? '' : last.scary.toFixed(1) + ' s (' + partAt(last.scary) + ')'], ...OBS.map(i => [$(i).parentElement.firstChild.textContent, $(i).value]), ...Object.entries(last.opt), ...tune.changed().map(([k, v]) => ['variable ' + k, v])].map(r => r.map(csv).join(',')).join('\n'); const body = last.events.map(e => [e.t.toFixed(2), e.type, e.detail].map(csv).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([head + '\n\nseconds,event,detail\n' + body], { type: 'text/csv' })); a.download = `${last.piece.id}_${$('person').value || 'person'}_${last.when.toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`; a.click(); last.saved = true; setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 window.PROTO.app = { btn, sound, get screen() { return screen; }, get last() { return last; }, ready };
 draw();
 })();
