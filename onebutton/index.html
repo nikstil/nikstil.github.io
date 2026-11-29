@@ -64,7 +64,7 @@ button:hover { background:#f1f1f1 }
 <body>
 <template id="page-test">
 <main id="setup">
-  <div><h1>test setup <small style="font:400 15px 'Courier New',monospace;transform:none;display:inline-block">v5.3.1</small></h1><p>for me. whoever is testing only gets the screen, the headphones and the button.</p></div>
+  <div><h1>test setup <small style="font:400 15px 'Courier New',monospace;transform:none;display:inline-block">v5.4</small></h1><p>for me. whoever is testing only gets the screen, the headphones and the button.</p></div>
   <section id="fileWarn" hidden><h2 class="bad">wrong way to open this</h2><p>The mic won't work like this. Close it and open <kbd>start.command</kbd>.</p></section>
   <section><h2>which one</h2><div class="pieces" id="pieces"></div></section>
   <section><h2>button</h2><div class="row"><span>now: <b id="btnName"></b></span><button id="learn">change</button><span id="btnTry" class="ok"></span></div><p>Click change and press the arcade button once. Press it again to check it says down / up. Mouse click on the screen works too if the button dies.</p></section>
@@ -815,11 +815,11 @@ P.look = function () { const l = LOOK[this.s.skin] || LOOK.radio; return [l[0] *
 
 </script>
 <script>/* last-channel.js */
-/* LAST CHANNEL, version 5.3: a night on post. at 04:00 somebody should come and take over. nobody comes.
-   it starts from a night i had on guard duty, but it isn't that night 1:1. you call base on CH 1, his channel on CH 2
-   and the emergency channel on CH 3, and nobody answers. you can't leave before someone signs the post over.
+/* LAST CHANNEL, version 5.4: a night on post. at 04:00 somebody should come and take over. nobody comes.
+   it starts from a night i had on guard duty, but it isn't that night 1:1. you call base on CH 1, his channel on CH 2,
+   him on your own phone, then the emergency channel on CH 3, and nobody answers. you can't leave before someone signs the post over.
    at 04:40 the radio says something you can't understand. you answer. silence. at 04:53 they come.
-   the one button is the radio: hold to talk, let go to listen (on CH 1 and CH 2: hold to keep calling). */
+   the one button is the radio: hold to talk, let go to listen (on CH 1, CH 2 and the phone: hold to keep calling). */
 (() => {
 const { lerp, rand, clamp, pick, tune, V, fill } = PROTO;
 /* live variables (change them on the test page, in their own window, or with V while it runs) */
@@ -842,8 +842,10 @@ tune.def('lc', 'lc.minute', { label: 'one minute of the night takes', unit: 's',
   .def('lc.text', 'lc.t.noone', { type: 'text', label: '04:02', value: 'NO ONE CAME' })
   .def('lc.text', 'lc.t.ch1', { type: 'text', label: 'call 1: CH 1, base', value: 'CALL BASE' })
   .def('lc.text', 'lc.t.ch2', { type: 'text', label: 'call 2: CH 2, his channel', value: 'TRY HIS CHANNEL' })
-  .def('lc.text', 'lc.t.radio', { type: 'text', label: 'call 3: CH 3, the emergency channel', value: 'EMERGENCY RADIO' })
-  .def('lc.text', 'lc.t.radioSub', { type: 'text', label: 'call 3, small', value: 'CH 3. HOLD TO TALK. LET GO TO LISTEN' })
+  .def('lc.text', 'lc.t.phone', { type: 'text', label: 'call 3: your own phone', value: 'CALL HIM ON YOUR OWN PHONE' })
+  .def('lc.text', 'lc.t.phoneSub', { type: 'text', label: 'call 3, small', value: 'AGAINST PROTOCOL. HOLD TO CALL' })
+  .def('lc.text', 'lc.t.radio', { type: 'text', label: 'call 4: CH 3, the emergency channel', value: 'EMERGENCY RADIO' })
+  .def('lc.text', 'lc.t.radioSub', { type: 'text', label: 'call 4, small', value: 'CH 3. HOLD TO TALK. LET GO TO LISTEN' })
   .def('lc.text', 'lc.t.leave', { type: 'text', label: '04:30', value: 'IF YOU LEAVE THE POST' })
   .def('lc.text', 'lc.t.leaveSub', { type: 'text', label: '04:30, small', value: 'YOU WILL BE IN UNFORESEEN DANGER' })
   .def('lc.text', 'lc.t.relieved', { type: 'text', label: '04:53', value: 'RELIEF' })
@@ -857,7 +859,7 @@ tune.def('lc', 'lc.minute', { label: 'one minute of the night takes', unit: 's',
   .def('lc.text', 'lc.t.end', { type: 'text', label: 'end card', value: 'END OF SHIFT' })
   .def('lc.text', 'lc.t.endSub', { type: 'text', label: 'end card, small', value: 'YOU CAN TAKE THE HEADPHONES OFF' });
 
-const RADIO = [0.18, -0.35, -0.38], WRIST = [-0.32, -0.45, -0.3];
+const RADIO = [0.18, -0.35, -0.38], EAR = [0.34, 0.02, 0.03], WRIST = [-0.32, -0.45, -0.3];
 const at = (h, m) => h * 60 + m, hhmm = m => { const x = Math.floor(m); return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
 const COMEIN = 'SAY: BASE, THIS IS POST. COME IN.';
 
@@ -938,8 +940,29 @@ async function play(io, bank) {
     }
     io.say({ main: '', sub: 'NO ANSWER' }); await io.wait(2400); io.say({ sub: '', head: '' }); speed = 1; mode = 'radio';
   };
+  /* 4 then him on your own phone, against protocol. holding = it rings, letting go = you hang up */
+  const phoneCall = async () => {
+    mode = 'call'; io.log('part', 'own phone');
+    const ask = () => io.say({ head: 'PHONE', main: V('lc.t.phone'), sub: V('lc.t.phoneSub'), phone: '' });
+    ask(); if (io.speaks || opt.guide === 'always') io.tell('call him on your own phone. hold the button.');
+    for (let tries = 0; tries < 2; tries++) {
+      speed = 0; const r = await nudge(12000, 'HOLD THE BUTTON TO CALL', 'hold the button to call'); speed = 0.5;      // like the radio calls: the night waits for the first press, then runs at half speed while it rings
+      if (!r || r === 'skip') { io.log('did not call', 'own phone'); break; }
+      A.click('down', EAR, { gain: 0.5, pitch: 0.7 }); const rb = A.ringback('mobile', { rings: V('lc.rings') }), t0 = performance.now();
+      io.say({ main: '', sub: '', phone: 'CALLING', callT0: t0 });
+      const end = await io.until(() => !btn.down || performance.now() - t0 > rb.dur * 1000); rb.stop();
+      const rang = clamp(Math.ceil((performance.now() - t0 - 500) / (rb.period * 1000)), 0, V('lc.rings'));
+      if (end !== 'skip' && !btn.down && performance.now() - t0 < rb.dur * 1000 - 60) {
+        A.click('up', EAR, { gain: 0.5, pitch: 0.7 }); io.log('hung up', 'after ' + rang + ' rings');
+        if (rang < 2 && tries < 1) { ask(); io.say({ sub: 'HOLD UNTIL HE PICKS UP' }); continue; }
+      } else { A.sit(); await io.wait(1200); io.log('no answer', rang + ' rings'); if (btn.down) await io.release(5000); }
+      break;
+    }
+    io.say({ main: '', sub: 'NO ANSWER', phone: '' }); await io.wait(2400); io.say({ sub: '', head: '' }); speed = 1; mode = 'radio';
+  };
   await till(4, 5); await radioCall('1', 1);
-  await till(4, 12); await radioCall('2', 2);
+  await till(4, 9); await radioCall('2', 2);
+  await till(4, 13); await phoneCall();
   const heart = A.heart(0, 82); heart.level(0.12 * V('lc.heart'), 4); io.log('heart', 'starts');
 
   /* 5 CH 3, the emergency channel, the frequencies on a strip of tape. nobody answers, whatever you say */
@@ -1490,7 +1513,7 @@ function nextPerson() {
 }
 $('next').onclick = () => { if (last && !last.saved && !confirm('The log for ' + ($('person').value || 'this person') + ' is not downloaded yet. Clear it anyway?')) return; nextPerson(); };
 $('copy').onclick = async () => { const row = [$('testNo').value, $('person').value, last.piece.title, ...OBS.map(i => $(i).value)].join('\t'); try { await navigator.clipboard.writeText(row); $('afterMsg').textContent = 'copied'; } catch { $('afterMsg').textContent = row; } };
-$('dl').onclick = () => { const head = [['test', $('testNo').value], ['person', $('person').value], ['prototype', last.piece.title], ['date', last.when.toLocaleString()], ['result', last.res], ['version', '5.3.1'], ['most scared at', last.scary === null ? '' : last.scary.toFixed(1) + ' s (' + partAt(last.scary) + ')'], ...OBS.map(i => [$(i).parentElement.firstChild.textContent, $(i).value]), ...Object.entries(last.opt), ...tune.changed().map(([k, v]) => ['variable ' + k, v])].map(r => r.map(csv).join(',')).join('\n'); const body = last.events.map(e => [e.t.toFixed(2), e.type, e.detail].map(csv).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([head + '\n\nseconds,event,detail\n' + body], { type: 'text/csv' })); a.download = `${last.piece.id}_${$('person').value || 'person'}_${last.when.toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`; a.click(); last.saved = true; setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+$('dl').onclick = () => { const head = [['test', $('testNo').value], ['person', $('person').value], ['prototype', last.piece.title], ['date', last.when.toLocaleString()], ['result', last.res], ['version', '5.4'], ['most scared at', last.scary === null ? '' : last.scary.toFixed(1) + ' s (' + partAt(last.scary) + ')'], ...OBS.map(i => [$(i).parentElement.firstChild.textContent, $(i).value]), ...Object.entries(last.opt), ...tune.changed().map(([k, v]) => ['variable ' + k, v])].map(r => r.map(csv).join(',')).join('\n'); const body = last.events.map(e => [e.t.toFixed(2), e.type, e.detail].map(csv).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([head + '\n\nseconds,event,detail\n' + body], { type: 'text/csv' })); a.download = `${last.piece.id}_${$('person').value || 'person'}_${last.when.toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`; a.click(); last.saved = true; setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 window.PROTO.app = { btn, sound, get screen() { return screen; }, get last() { return last; }, ready };
 draw();
 })();
