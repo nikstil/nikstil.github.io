@@ -65,7 +65,7 @@ button:hover { background:#f1f1f1 }
 <body>
 <template id="page-test">
 <main id="setup">
-  <div><h1>test setup <small style="font:400 15px 'Courier New',monospace;transform:none;display:inline-block">v6.8</small></h1><p>for me. whoever is testing only gets the screen, the headphones and the button.</p></div>
+  <div><h1>test setup <small style="font:400 15px 'Courier New',monospace;transform:none;display:inline-block">v6.9</small></h1><p>for me. whoever is testing only gets the screen, the headphones and the button.</p></div>
   <section id="fileWarn" hidden><h2 class="bad">wrong way to open this</h2><p>The mic won't work like this. Close it and open <kbd>start.command</kbd>.</p></section>
   <section><h2>which one</h2><div class="pieces" id="pieces"></div></section>
   <section><h2>button</h2><div class="row"><span>now: <b id="btnName"></b></span><button id="learn">change</button><span id="btnTry" class="ok"></span></div><p>Click change and press the arcade button once. Press it again to check it says down / up. Mouse click on the screen works too if the button dies.</p></section>
@@ -644,12 +644,23 @@ const SKINS = {
       g.globalAlpha = 0.25; for (const cx of [x + 28, x + w / 2, x + w - 28]) { g.beginPath(); g.arc(cx, y + 122, 9, 0, TAU); g.fill(); } g.globalAlpha = 1;
       g.fillStyle = red; g.beginPath(); g.arc(x + w / 2, y + h - 40, 13, 0, TAU); g.fill(); g.strokeStyle = pc; g.lineWidth = 2.2; g.beginPath(); g.arc(x + w / 2, y + h - 34, 7, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); g.textAlign = 'left';
     }
-    if (full && (s.clock || s.batt != null)) this.walkieRadio(s, on, dark, ink, red, lcd, bg);         // no radio on the end card
+    if (full && (s.clock || s.batt != null)) { g.save(); g.translate(0, -36); this.walkieRadio(s, on, dark, ink, red, lcd, bg); g.restore(); }         // no radio on the end card
     // words, only when it has to say something
     let yy = full ? 30 : 60;
     if (s.main) yy = this.titleType(s.main, 24, yy, full ? 380 : 430, s.main.length < 9 ? 120 : 220, s.tone === 'red' ? red : txt, full && !s.phone && (s.clock || s.batt != null) ? 282 : 430) + 10;
     if (s.sub) this.subType(s.sub, 26, full ? (s.main ? yy : 60) : 240, full ? 380 : 430, txt, red, full && !s.phone && (s.clock || s.batt != null) ? 280 : 430);
     if (full && s.progress >= 0) { g.strokeStyle = txt; g.globalAlpha = 0.25; line(g, 26, 318, 276, 317, 2, 0.6, 40); g.globalAlpha = 1; line(g, 26, 318, 26 + 250 * clamp(s.progress, 0.01, 1), 317, 5, 1.2, 41); }       // signing over: the line fills while you hold
+    if (full && s.dim < 0.995 && !s.big) { g.globalAlpha = clamp(1 - s.dim, 0, 0.4); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }      // the light dies with the battery
+    if (full && s.big) {                                        // your name: nothing else on the screen
+      g.globalAlpha = 0.9; g.fillStyle = bg; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+      const amp = s.voice ? 16 + 90 * clamp((s.out || 0) * 1.7, 0, 1) : 2, t2 = performance.now() / 90; g.strokeStyle = ink; g.lineWidth = 3; g.beginPath();
+      for (let i = 0; i <= 108; i++) { const x = 24 + i * 4, env = Math.sin(Math.PI * i / 108), y = 180 + Math.sin(i * 0.8 + t2) * Math.sin(i * 0.19 + t2 * 0.37) * amp * env; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); return;
+    }
+    if (full && s.line && !s.voice) { g.globalAlpha = 0.35; g.strokeStyle = ink; line(g, 26, 322, 274, 322, 1.5, 0.5, 66); g.globalAlpha = 1; }      // the channel is open, nobody is there
+    if (full && s.mic && !s.voice) {                            // your own voice, while you hold: you can see you are heard
+      const amp = 2 + 30 * clamp(((s.input || 0) - 0.05) * 1.4, 0, 1), t3 = performance.now() / 80; g.strokeStyle = lcd; g.lineWidth = 2.5; g.beginPath();
+      for (let i = 0; i <= 62; i++) { const x = 26 + i * 4, y = 322 + Math.sin(i * 1.1 + t3) * Math.sin(i * 0.29 + t3 * 0.41) * amp; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    }
     if (full && s.voice) {                                      // somebody is speaking: a line that moves with it, for anyone who can't hear it well
       const amp = 6 + 34 * clamp(s.out || 0, 0, 1), now2 = performance.now() / 90; g.strokeStyle = red; g.lineWidth = 2.5; g.beginPath();
       for (let i = 0; i <= 62; i++) { const x = 26 + i * 4, y = 322 + Math.sin(i * 0.9 + now2) * Math.sin(i * 0.23 + now2 * 0.37) * amp; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
@@ -756,7 +767,7 @@ P.titleType = function (str, x, y, w, maxH, col, low = w) {       // low: the wi
   const font = px => { g.font = `${f[4] ? f[4] + ' ' : ''}${f[1]} ${px}px ${f[2]}`; if ('fontStretch' in g) g.fontStretch = f[4] || 'normal'; };      // condensed faces live inside their family
   for (const l of ls) {
     let cap = Math.min(ls.length === 1 ? 96 : 66, maxH / ls.length * 0.76), px = cap / f[3]; font(px);
-    const lw = yy + cap > 182 ? low : w; let m = g.measureText(l).width, sx = 1; if (m > lw) { sx = Math.max(0.78, lw / m); if (m * sx > lw) { px *= lw / (m * sx); cap = px * f[3]; font(px); m = g.measureText(l).width; } }
+    const lw = yy + cap > 146 ? low : w; let m = g.measureText(l).width, sx = 1; if (m > lw) { sx = Math.max(0.78, lw / m); if (m * sx > lw) { px *= lw / (m * sx); cap = px * f[3]; font(px); m = g.measureText(l).width; } }
     g.save(); g.translate(x, yy + cap); g.scale(sx, 1); g.fillText(l, 0, 0); g.restore(); yy += cap * 1.32;
   }
   if ('fontStretch' in g) g.fontStretch = 'normal';
@@ -764,7 +775,7 @@ P.titleType = function (str, x, y, w, maxH, col, low = w) {       // low: the wi
 };
 /* small words: typed, like an order on paper. a red hand-drawn line under them */
 P.subType = function (str, x, y, w, col, red, low = w) {          // low: the width left once the words reach down to the radio
-  const g = this.g, k = V('walkie.small'), f = SMALL[k] || SMALL.typewriter, lw = y + 14 > 182 ? low : w;
+  const g = this.g, k = V('walkie.small'), f = SMALL[k] || SMALL.typewriter, lw = y + 14 > 146 ? low : w;
   if (k === 'pixel') { const sc = str.length > 24 ? 1 : 2; this.pix(str, x, y, sc, sc, col, 'left', 1); g.strokeStyle = red; line(g, x, y + 9 * sc + 3, x + str.length * 6 * sc, y + 9 * sc + 1, 2, 2, 15); return; }
   const i = str.indexOf('. '); let ls = i > 0 ? [str.slice(0, i + 1), str.slice(i + 2)] : [str];      // two sentences = two lines, like two typed lines
   const n = Math.max(...ls.map(l => l.length)), px = n > 34 ? 13 : n > 20 ? 15 : 19, font = p => { g.font = f[1].replace('{px}', p); }; font(px);      // the size goes by the longest line
@@ -790,7 +801,7 @@ P.walkieRadio = function (s, on, dark, ink, red, lcd, bg) {
   const g = this.g, lx = 328, ly = 214, lw = 112, lh = 52, nb = !!s.lcdDark, a = dark ? 0.06 : nb ? 0.1 + on * 0.62 : 0.28 + on * 0.5;      // nb: version B, no backlight = you see nothing
   if (!dark && on > 0.02) { const gr = g.createRadialGradient(lx + lw / 2, ly + lh / 2, 6, lx + lw / 2, ly + lh / 2, 170); gr.addColorStop(0, lcd); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = 0.2 * on; g.fillStyle = gr; g.fillRect(150, 40, 330, 320); g.globalAlpha = 1; }
   g.globalAlpha = a; g.strokeStyle = ink;
-  line(g, 316, 376, 316, 206, 2, 1.2, 501); line(g, 326, 196, 442, 195, 2, 1.2, 502); line(g, 452, 206, 453, 376, 2, 1.2, 503); line(g, 316, 206, 326, 196, 2, 0.6, 504); line(g, 442, 195, 452, 206, 2, 0.6, 505);
+  line(g, 316, 414, 316, 206, 2, 1.2, 501); line(g, 326, 196, 442, 195, 2, 1.2, 502); line(g, 452, 206, 453, 414, 2, 1.2, 503); line(g, 316, 206, 326, 196, 2, 0.6, 504); line(g, 442, 195, 452, 206, 2, 0.6, 505);
   line(g, 430, 196, 433, 104, 7, 1, 506); line(g, 343, 196, 343, 183, 8, 0.6, 507); line(g, 361, 196, 361, 187, 6, 0.6, 508);
   
   g.fillStyle = ink; for (let c = 0; c < 9; c++) { g.beginPath(); g.arc(338 + c * 11.5, 278 + (c % 2) * 5, 2.1, 0, TAU); g.fill(); }
@@ -802,6 +813,7 @@ P.walkieRadio = function (s, on, dark, ink, red, lcd, bg) {
   g.globalAlpha = nb ? on * 0.92 : 0.08 + on * 0.86; g.fillStyle = lcd; g.fillRect(lx, ly, lw, lh); g.globalAlpha = nb ? on : 0.45 + on * 0.55;
   const lt = on > 0.4 ? bg : lcd; g.fillStyle = lt;
   g.font = '700 9px "DIN Alternate", "Arial Narrow", sans-serif'; g.textBaseline = 'top'; g.fillText('CH ' + (s.ch || '1'), lx + 6, ly + 5); if (s.tx) { g.textAlign = 'right'; g.fillText(s.tx, lx + lw - 6, ly + 5); g.textAlign = 'left'; } g.textBaseline = 'alphabetic';
+  if (s.lost && performance.now() - s.lost < 1400 && (this.calm || Math.floor(performance.now() / 175) % 2 === 0)) { g.globalAlpha = 1; g.strokeStyle = red; g.lineWidth = 4; g.strokeRect(lx - 6, ly - 6, lw + 12, lh + 12); g.globalAlpha = 0.45 + on * 0.55; }
   g.strokeStyle = lt; g.lineWidth = 1; g.strokeRect(lx + lw - 42, ly + 5.5, 12, 6); g.fillRect(lx + lw - 30, ly + 7, 1.5, 3); g.fillRect(lx + lw - 41, ly + 6.5, s.batt != null ? 10 * clamp(s.batt / 100, 0, 1) : 7, 4);
   if (s.batt != null) {                                  // version 6: no clock, 5 bars of battery are all the time you have
     const full = Math.ceil(clamp(s.batt, 0, 100) / 20), blink = full === 1 && !this.calm && Math.floor(performance.now() / 500) % 2;
@@ -828,7 +840,7 @@ P.look = function () { const l = LOOK[this.s.skin] || LOOK.radio; return [l[0] *
 
 </script>
 <script>/* last-channel.js */
-/* LAST CHANNEL, version 6.8: someone should come. nobody does. your battery is the only clock.
+/* LAST CHANNEL, version 6.9: someone should come. nobody does. your battery is the only clock.
    no named job or place. you call CH 1, CH 2, your phone, then CH 3, and nobody answers. every call and the static drain the battery.
    at 2 bars of 5 the channel flips: now someone is calling you, waiting for you. you answer, they can't hear you,
    and their voice gets clearer until you know it's yours. on the last bar it says your name. then the battery dies.
@@ -865,10 +877,10 @@ for (const [key, label, value] of [
   ['ch2', 'call 2', 'TRY CH 2'],
   ['phone', 'call 3: your phone', 'TRY YOUR PHONE'],
   ['phoneSub', 'call 3, small', 'HOLD TO CALL'],
-  ['radio', 'call 4: CH 3', 'TRY CH 2'],
-  ['radioSub', 'call 4, small', 'HOLD AND ASK: IS ANYONE THERE?'],
+  ['radio', 'the question', 'IS ANYONE THERE?'],
+  ['radioSub', 'the question, small', 'HOLD AND ASK ON CH 2'],
   ['leave', 'the warning', "DON'T LEAVE"],
-  ['leaveSub', 'the warning, small', 'YOU WILL BE IN UNFORESEEN DANGER'],
+  ['leaveSub', 'the warning, small', 'IT IS NOT SAFE OUT THERE'],
   ['calling', 'the flip', 'SOMEONE IS CALLING'],
   ['listen', 'while their voice plays', 'LISTEN'],
   ['signal', 'the early scrap of voice', 'SIGNAL'],
@@ -884,7 +896,7 @@ for (const [key, label, value] of [
 ]) tune.def('lc.text', 'lc.t.' + key, { type: 'text', label, value });
 
 const RADIO = [0.18, -0.35, -0.38], EAR = [0.34, 0.02, 0.03];
-const ASK = 'SAY: IS ANYONE THERE?';
+const ASK = 'HOLD THE BUTTON AND ASK';
 
 async function run(io) {
   const bank = { calls: [] };
@@ -898,7 +910,7 @@ async function play(io, bank) {
   /* the battery is the only clock. it only starts draining after the radio check.
      floor: it never goes below this. long holds before the flip cost you calls after it */
   let heldBefore = 0, batt = 100, draining = false, floor = 22, rate = () => V('lc.drain'), bars = 5;
-  io.say({ flash: 0, ch: '1', phone: '', lcdOff: false, lcdDark: false, clock: '', batt });
+  io.say({ flash: 0, ch: '1', phone: '', lcdOff: false, lcdDark: false, clock: '', batt, dim: 1, lost: 0, mic: false, line: false, big: false });
   const sending = () => mode === 'radio' || mode === 'check' || mode === 'page' || mode === 'call';
 
   io.onFrame = () => {
@@ -906,10 +918,11 @@ async function play(io, bank) {
     if (draining && btn.down && sending()) heldBefore += dt;      // how long you have held the button, for what the flip leaves you
     if (draining) batt = Math.max(floor, batt - (rate() + (btn.down && sending() ? V('lc.hold') : 0)) * dt);
     const b = Math.ceil(batt / 20);
-    if (b < bars && draining) { A.blip(520, 0.06, 0.04); setTimeout(() => { if (!io.dead) A.blip(390, 0.08, 0.04); }, 130); io.log('battery', b + ' of 5 bars'); }     // a bar is gone
+    if (b < bars && draining) { S.lost = performance.now(); A.blip(520, 0.06, 0.04); setTimeout(() => { if (!io.dead) A.blip(390, 0.08, 0.04); }, 130); io.log('battery', b + ' of 5 bars'); }     // a bar is gone
     bars = b;
     const on = btn.down && (mode === 'radio' || mode === 'check' || mode === 'page');
     lcd = on || rx ? 1 : Math.max(0, lcd - dt / 2.6);
+    S.mic = btn.down && (mode === 'radio' || mode === 'check'); S.dim = draining ? 0.72 + 0.28 * batt / 100 : 1;
     S.batt = batt; S.lcd = lcd; S.lamp = on ? 1 : 0; S.tx = btn.down && (mode === 'radio' || mode === 'page') ? 'TX' : rx ? 'RX' : '';
   };
   const flipDue = () => batt <= V('lc.flipAt') + 0.01;
@@ -918,6 +931,7 @@ async function play(io, bank) {
   const keep = () => { const d = A.grab(from), seg = breathOnly ? A.raw(d, 0.06, 24) : A.trim(d); if (!seg.empty) { bank.calls.push(seg); io.log('said', 'on the radio, ' + (seg.data.length / sr()).toFixed(1) + ' s'); } };
   let from = 0;
   io.onEdge = d => {
+    if (mode === 'off') { if (d) A.click('down', RADIO, { gain: 0.45, dull: true }); return; }
     if (mode === 'page') { A.click(d ? 'down' : 'up', RADIO, { gain: 0.9 }); return; }      // CH 1 and CH 2: the button sends a call tone, your voice isn't used
     if (mode !== 'radio' && mode !== 'check') return;
     A.click(d ? 'down' : 'up', RADIO, { gain: 0.9 }); A.sidetone(d ? V('lc.sidetone') : 0);
@@ -926,21 +940,24 @@ async function play(io, bank) {
   const nudge = async (wait, sub, said) => { for (let n = 0; ; n++) { const r = btn.down ? true : await io.press(wait); if (r) return r; io.stuck(); io.log('waiting', 'no press for ' + wait / 1000 + ' s'); io.say({ sub }); if (io.speaks) io.tell(said); if (n >= 1) return null; } };
 
   /* 0 someone is coming */
-  const wind = A.wind(0); await io.card(V('lc.t.title'), '', 2600); wind.level(0.05 * V('lc.wind'), 2.5);
+  const wind = A.wind(0); if (!new URLSearchParams(location.search).has('jury')) await io.card(V('lc.t.title'), '', 2600); wind.level(0.05 * V('lc.wind'), 2.5);
   io.say({ head: '', main: V('lc.t.coming'), sub: V('lc.t.comingSub'), force: true }); if (opt.guide === 'always') io.tell('someone is coming. do not leave.');
   await io.wait(2200); A.learnNoise(2.2); io.log('room', 'noise ' + A.noise.toFixed(4)); await io.wait(2200);
 
   /* 1 radio check: it shows how the button works, and it keeps your name for the very end */
   io.log('part', 'radio check'); mode = 'check';
   io.say({ head: 'RADIO CHECK', main: V('lc.t.check'), sub: breathOnly ? 'HOLD THE BUTTON AND BREATHE' : V('lc.t.checkSub'), lampLabel: 'HOLD' }); if (io.speaks || opt.guide === 'always') io.tell(breathOnly ? 'radio check. hold the button and breathe.' : 'radio check. hold the button and say your name.');
-  for (let tries = 0; tries < 3; tries++) {
+  for (let tries = 0, quiet = 0; tries < 4; tries++) {
     const r = await nudge(11000, 'HOLD THE BUTTON', 'press and hold the button'); if (!r || r === 'skip') break;
     const c = await io.capture({ startWithin: 3800, max: 6000 }); if (c.how === 'skip') break;
     const seg = breathOnly ? A.raw(c.data.slice(Math.floor(sr() * 0.3)), 0.06, 24) : A.trim(c.data, c.limit);
     if (breathOnly || !c.spoke) { const b = A.raw(c.data.slice(Math.floor(sr() * 0.3)), 0.06, 24); if (!b.empty) bank.breath = b; }
-    if (!seg.empty && !breathOnly) { bank.name = seg; break; }
+    const named = () => { bank.name = { ...seg, data: seg.data.slice(0, Math.floor(sr() * 2.5)) }; };      // short: it is played twice at the end
+    if (!seg.empty && !breathOnly && c.spoke) { named(); break; }
     if (breathOnly && bank.breath) break;
-    if (c.how === 'released' && tries < 2) { io.stuck(); io.say({ sub: 'KEEP HOLDING WHILE YOU TALK' }); await io.release(3000); await io.wait(900); io.say({ sub: V('lc.t.checkSub') }); continue; }
+    if (c.how === 'released' && tries < 3) { io.stuck(); io.log('radio check', 'let go too soon'); io.say({ main: 'KEEP HOLDING', sub: breathOnly ? 'HOLD AND BREATHE' : 'HOLD AND SAY YOUR NAME' }); await io.release(3000); await io.wait(700); continue; }
+    if (!breathOnly && c.how === 'silent' && quiet < 1) { quiet++; io.log('radio check', 'heard nothing'); io.say({ main: V('lc.t.check'), sub: "I CAN'T HEAR YOU. HOLD AND SAY YOUR NAME" }); await io.release(3000); await io.wait(500); continue; }
+    if (!seg.empty && !breathOnly) named();
     break;
   }
   if (btn.down) await io.release(5000); A.blip(1250, 0.05, 0.05); setTimeout(() => { if (!io.dead) A.blip(1650, 0.05, 0.05); }, 90);       // roger beep
@@ -965,7 +982,7 @@ async function play(io, bank) {
       const r = await nudge(12000, 'CH ' + ch + '. HOLD THE BUTTON TO CALL', 'hold the button to call');
       if (!r || r === 'skip') { io.log('did not call', 'CH ' + ch); break; }
       const ct = A.callTone({ pos: RADIO, bursts: V('lc.rings') }), t0 = performance.now();
-      io.say({ main: '', sub: 'CALLING CH ' + ch });
+      io.say({ main: '', sub: 'CALLING CH ' + ch, line: true });
       const end = await io.until(() => !btn.down || performance.now() - t0 > ct.dur * 1000); ct.stop();
       const sent = clamp(Math.ceil((performance.now() - t0 - 150) / (ct.period * 1000)), 0, V('lc.rings'));
       if (end !== 'skip' && !btn.down && performance.now() - t0 < ct.dur * 1000 - 60) {
@@ -974,7 +991,7 @@ async function play(io, bank) {
       } else { io.log('no answer', sent + ' calls'); if (btn.down) await io.release(5000); }
       break;
     }
-    io.say({ main: '', sub: 'NO ANSWER' }); await io.wait(1600); io.say({ sub: '', head: '' }); mode = 'radio'; await io.wait(600);
+    io.say({ main: '', sub: 'NO ANSWER' }); await io.wait(1600); io.say({ sub: '', head: '', line: false }); mode = 'radio'; await io.wait(600);
   };
   /* your own phone. holding = it rings, letting go = you hang up */
   const phoneCall = async () => {
@@ -1016,10 +1033,14 @@ async function play(io, bank) {
   {
     io.log('part', 'question'); mode = 'radio';
     A.click('up', RADIO, { gain: 0.5, pitch: 1.7 }); A.blip(1500, 0.025, 0.03);
-    io.say({ head: 'CALL', main: V('lc.t.radio'), sub: breathOnly ? 'CH 2. HOLD THE BUTTON' : V('lc.t.radioSub'), ch: '2' }); if (io.speaks || opt.guide === 'always') io.tell('channel two. hold the button and ask: is anyone there?');
+    io.say({ head: 'CALL', main: breathOnly ? 'TRY CH 2' : V('lc.t.radio'), sub: breathOnly ? 'CH 2. HOLD THE BUTTON' : V('lc.t.radioSub'), ch: '2' }); if (io.speaks || opt.guide === 'always') io.tell('channel two. hold the button and ask: is anyone there?');
     const before = bank.calls.length;
-    const r = await nudge(12000, breathOnly ? 'HOLD THE BUTTON' : ASK, 'hold the button and ask: is anyone there?');
-    if (r === true) { io.say({ main: '' }); await io.release(15000); }
+    for (let tries = 0; tries < 2; tries++) {
+      const r = await nudge(12000, breathOnly ? 'HOLD THE BUTTON' : ASK, 'hold the button and ask: is anyone there?'); if (r !== true) break;
+      const t0 = performance.now(); await io.release(15000);
+      if (tries < 1 && performance.now() - t0 < 900) { io.log('question', 'let go too soon'); io.say({ sub: 'KEEP HOLDING WHILE YOU ASK' }); continue; }
+      break;
+    }
     if (bank.calls.length > before) bank.asked = bank.calls.at(-1);
     io.say({ main: '', sub: 'NO ANSWER' }); await io.wait(2400); io.say({ sub: '', head: '' });
   }
@@ -1027,12 +1048,20 @@ async function play(io, bank) {
   /* 5 the static gets worse until the battery is down to 2 bars */
   if (!flipDue()) {
     io.log('part', 'static'); const noise = A.radioBed(0); noise.level(0.06, 1.5); rate = () => 3;
-    if (await io.until(flipDue) === 'skip') batt = V('lc.flipAt');
+    const src = [bank.asked, bank.name, bank.breath].find(s => s && !s.empty);
+    for (let k = 0; !flipDue(); k++) {
+      const t0 = performance.now(); if (await io.until(() => flipDue() || performance.now() - t0 > 2600) === 'skip') { batt = V('lc.flipAt'); break; }
+      if (flipDue() || !src || btn.down) continue;
+      const len = Math.min(src.data.length, Math.floor(sr() * (0.16 + 0.08 * Math.min(k, 3)))), at = Math.floor(rand(0, Math.max(1, src.data.length - len))), bit = { data: src.data.slice(at, at + len), empty: false };
+      const v = A.speak(A.join([A.flip(bit)], true), { pos: RADIO, disguise: 1, radio: 1, gain: (0.6 + 0.2 * Math.min(k, 3)) * V('lc.voice'), wet: 0.08 }); io.log('static', 'a scrap breaks through');
+      io.say({ voice: true, glitch: 0.2 }); await io.wait(v.dur * 1000 + 150); io.say({ voice: false, glitch: 0 });
+    }
     noise.stop(0.3);
   }
 
   /* 6 the flip: now someone is calling you. the voice is made from your own, and it gets clearer every time */
   io.log('part', 'flip'); io.log('battery at the flip', Math.round(batt) + '%');
+  { const hold = draining; draining = false; mode = 'off'; wind.level(0, 0.15); heart.level(0, 0.15); await io.wait(1800); wind.level(0.05 * V('lc.wind'), 2); draining = hold; }
   batt = Math.max(22, batt - Math.max(0, heldBefore - V('lc.free')) * V('lc.extra')); io.log('held before the flip', heldBefore.toFixed(1) + ' s');
   const calls = batt >= 34 ? [0, 1, 2] : batt >= 27 ? [0, 2] : [1];      // what's left decides how often they can reach you
   io.log('calls left', String(calls.length)); batt = Math.min(batt, V('lc.flipAt')); floor = 16; rate = () => V('lc.flipDrain'); heart.level(0.24 * V('lc.heart')); heart.rate(96);
@@ -1055,10 +1084,10 @@ async function play(io, bank) {
   for (let n = 0; n < calls.length; n++) {
     const i = calls[n];
     mode = 'off'; rx = true; io.say({ head: 'RX', sig: 0.75, main: i === 0 ? V('lc.t.calling') : '', sub: V('lc.t.listen') });
-    A.squelch(true, { pos: RADIO, gain: 0.3 }); const bed = A.radioBed(0); bed.level(0.06, 0.05);
+    io.say({ line: true }); A.squelch(true, { pos: RADIO, gain: 0.3 }); const bed = A.radioBed(0); bed.level(0.06, 0.05);
     const ct = A.callTone({ pos: RADIO, bursts: 2, gain: 0.22 }); await io.wait(ct.dur * 1000 + 150); ct.stop();
     io.log('call back', String(i + 1)); await voice(i);
-    A.squelch(false, { pos: RADIO, gain: 0.25 }); bed.stop(0.1); rx = false; mode = 'radio';
+    A.squelch(false, { pos: RADIO, gain: 0.25 }); bed.stop(0.1); rx = false; mode = 'radio'; io.say({ line: false });
     io.say({ head: '', sig: 0.1, main: n === 0 ? V('lc.t.calling') : '', sub: V('lc.t.answer') });
     if (io.speaks || (opt.guide === 'always' && i === 0)) io.tell('someone is calling. hold the button to answer.');
     const r = btn.down ? true : await io.press(8000);
@@ -1073,8 +1102,8 @@ async function play(io, bank) {
 
   /* 7 the last bar: one call comes through clearly. your name, in your own voice */
   io.log('part', 'last bar'); mode = 'off'; draining = false; batt = Math.min(batt, 12);
-  heart.level(0.3 * V('lc.heart'), 1); wind.level(0.01 * V('lc.wind'), 2); await io.wait(V('lc.preName') * 1000);
-  rx = true; io.say({ head: 'RX', sig: 0.9 }); A.squelch(true, { pos: RADIO, gain: 0.25 });
+  heart.level(0.3 * V('lc.heart'), 1); wind.level(0.01 * V('lc.wind'), 2); await io.wait(V('lc.preName') * 500); heart.level(0, 0.3); await io.wait(V('lc.preName') * 500);
+  rx = true; io.say({ head: 'RX', sig: 0.9, big: true }); A.squelch(true, { pos: RADIO, gain: 0.25 });
   const name = bank.name && !bank.name.empty ? bank.name : ask;
   const sayName = gain => A.speak(A.join([name], false), { pos: RADIO, disguise: 0, radio: 0.4, gain: gain * V('lc.voice'), wet: 0.02 });
   if (name) {                                                  // twice: it only lasts half a second, once is easy to miss
@@ -1088,7 +1117,7 @@ async function play(io, bank) {
   io.log('part', 'battery dead');
   for (let i = 0; i < 3; i++) setTimeout(() => { if (!io.dead) A.blip(330 - i * 60, 0.09, 0.07); }, i * 220);
   await io.wait(900); batt = 0; rx = false; A.cut(); wind.level(0, 0.01); heart.level(0, 0.01); A.sidetone(0);
-  mode = 'off'; io.say({ head: '', main: '', sub: '', sig: 0, lcdOff: true, force: false });
+  mode = 'off'; io.say({ head: '', main: '', sub: '', sig: 0, lcdOff: true, force: false, big: false, line: false, mic: false, dim: 1 });
   await io.wait(V('lc.silence') * 1000); A.uncut();
 
   /* option: someone does come, after you can't call anyone anymore */
@@ -1613,7 +1642,7 @@ function nextPerson() {
 }
 $('next').onclick = () => { if (last && !last.saved && !confirm('The log for ' + ($('person').value || 'this person') + ' is not downloaded yet. Clear it anyway?')) return; nextPerson(); };
 $('copy').onclick = async () => { const row = [$('testNo').value, $('person').value, last.piece.title, ...OBS.map(i => $(i).value)].join('\t'); try { await navigator.clipboard.writeText(row); $('afterMsg').textContent = 'copied'; } catch { $('afterMsg').textContent = row; } };
-$('dl').onclick = () => { const head = [['test', $('testNo').value], ['person', $('person').value], ['prototype', last.piece.title], ['date', last.when.toLocaleString()], ['result', last.res], ['version', '6.8'], ['most scared at', last.scary === null ? '' : last.scary.toFixed(1) + ' s (' + partAt(last.scary) + ')'], ...OBS.map(i => [$(i).parentElement.firstChild.textContent, $(i).value]), ...Object.entries(last.opt), ...tune.changed().map(([k, v]) => ['variable ' + k, v])].map(r => r.map(csv).join(',')).join('\n'); const body = last.events.map(e => [e.t.toFixed(2), e.type, e.detail].map(csv).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([head + '\n\nseconds,event,detail\n' + body], { type: 'text/csv' })); a.download = `${last.piece.id}_${$('person').value || 'person'}_${last.when.toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`; a.click(); last.saved = true; setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+$('dl').onclick = () => { const head = [['test', $('testNo').value], ['person', $('person').value], ['prototype', last.piece.title], ['date', last.when.toLocaleString()], ['result', last.res], ['version', '6.9'], ['most scared at', last.scary === null ? '' : last.scary.toFixed(1) + ' s (' + partAt(last.scary) + ')'], ...OBS.map(i => [$(i).parentElement.firstChild.textContent, $(i).value]), ...Object.entries(last.opt), ...tune.changed().map(([k, v]) => ['variable ' + k, v])].map(r => r.map(csv).join(',')).join('\n'); const body = last.events.map(e => [e.t.toFixed(2), e.type, e.detail].map(csv).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([head + '\n\nseconds,event,detail\n' + body], { type: 'text/csv' })); a.download = `${last.piece.id}_${$('person').value || 'person'}_${last.when.toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`; a.click(); last.saved = true; setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 window.PROTO.app = { btn, sound, get screen() { return screen; }, get last() { return last; }, ready };
 draw();
 })();
