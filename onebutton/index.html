@@ -64,7 +64,7 @@ button:hover { background:#f1f1f1 }
 <body>
 <template id="page-test">
 <main id="setup">
-  <div><h1>test setup <small style="font:400 15px 'Courier New',monospace;transform:none;display:inline-block">v6.1</small></h1><p>for me. whoever is testing only gets the screen, the headphones and the button.</p></div>
+  <div><h1>test setup <small style="font:400 15px 'Courier New',monospace;transform:none;display:inline-block">v6.5</small></h1><p>for me. whoever is testing only gets the screen, the headphones and the button.</p></div>
   <section id="fileWarn" hidden><h2 class="bad">wrong way to open this</h2><p>The mic won't work like this. Close it and open <kbd>start.command</kbd>.</p></section>
   <section><h2>which one</h2><div class="pieces" id="pieces"></div></section>
   <section><h2>button</h2><div class="row"><span>now: <b id="btnName"></b></span><button id="learn">change</button><span id="btnTry" class="ok"></span></div><p>Click change and press the arcade button once. Press it again to check it says down / up. Mouse click on the screen works too if the button dies.</p></section>
@@ -818,7 +818,7 @@ P.look = function () { const l = LOOK[this.s.skin] || LOOK.radio; return [l[0] *
 
 </script>
 <script>/* last-channel.js */
-/* LAST CHANNEL, version 6.1: someone should come. nobody does. your battery is the only clock.
+/* LAST CHANNEL, version 6.5: someone should come. nobody does. your battery is the only clock.
    no named job or place. you call CH 1, CH 2, your phone, then CH 3, and nobody answers. every call and the static drain the battery.
    at 2 bars of 5 the channel flips: now someone is calling you, waiting for you. you answer, they can't hear you,
    and their voice gets clearer until you know it's yours. on the last bar it says your name. then the battery dies.
@@ -832,9 +832,9 @@ tune.def('lc', 'lc.drain', { label: 'battery: the static drains', unit: '%/s', m
   .def('lc', 'lc.hold', { label: 'battery: holding the button drains extra', unit: '%/s', min: 0, max: 4, step: 0.1, value: 1 })
   .def('lc', 'lc.flipAt', { label: 'battery: the channel flips at', unit: '%', min: 20, max: 70, step: 5, value: 40 })
   .def('lc', 'lc.flipDrain', { label: 'battery: drain after the flip', unit: '%/s', min: 0.1, max: 2, step: 0.05, value: 0.4 })
-  .def('lc', 'lc.sidetone', { label: 'hear yourself on the radio', unit: '×', min: 0, max: 1.5, step: 0.05, value: 0.85 })
+  .def('lc', 'lc.sidetone', { label: 'hear yourself on the radio', unit: '×', min: 0, max: 1.5, step: 0.05, value: 0 })
   .def('lc', 'lc.wind', { label: 'wind', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
-  .def('lc', 'lc.rings', { label: 'rings before the call drops', unit: '', min: 2, max: 12, step: 1, value: 5 })
+  .def('lc', 'lc.rings', { label: 'rings before the call drops', unit: '', min: 2, max: 12, step: 1, value: 3 })
   .def('lc', 'lc.heart', { label: 'heartbeat (0 = off)', unit: '×', min: 0, max: 3, step: 0.05, value: 1 })
   .def('lc', 'lc.voice', { label: 'the voice that calls you, loudness', unit: '×', min: 0.2, max: 2.5, step: 0.05, value: 1 })
   .def('lc', 'lc.disguise', { label: 'the voice that calls you, how broken', unit: '×', min: 0, max: 1.3, step: 0.05, value: 1 })
@@ -857,6 +857,10 @@ for (const [key, label, value] of [
   ['leave', 'the warning', "DON'T LEAVE"],
   ['leaveSub', 'the warning, small', 'YOU WILL BE IN UNFORESEEN DANGER'],
   ['calling', 'the flip', 'SOMEONE IS CALLING'],
+  ['listen', 'while their voice plays', 'LISTEN'],
+  ['signal', 'the early scrap of voice', 'SIGNAL'],
+  ['low', 'at the flip, if you held too long', 'BATTERY LOW'],
+  ['gone', 'after your second answer', "THEY THINK YOU'RE GONE"],
   ['answer', 'the flip, small', 'HOLD TO ANSWER'],
   ['cant', 'after you answer', "THEY CAN'T HEAR YOU"],
   ['still', 'second call', 'THEY ARE STILL WAITING'],
@@ -873,14 +877,14 @@ async function run(io) {
   const bank = { calls: [] };
   try { await play(io, bank); } finally { wipe(bank); }      // nothing of the voice stays behind
 }
-const wipe = bank => { for (const s of [bank.name, bank.breath, bank.asked, ...bank.calls]) s?.data?.fill(0); };
+const wipe = bank => { for (const s of [bank.name, bank.breath, bank.asked, bank.reply, ...bank.calls]) s?.data?.fill(0); };
 
 async function play(io, bank) {
   const { sound: A, btn, opt } = io, sr = () => A.ctx.sampleRate, breathOnly = opt.voice === 'breath', S = io.screen.s;
   let mode = 'off', rx = false, lcd = 0, prev = performance.now();
   /* the battery is the only clock. it only starts draining after the radio check.
-     floor: it never goes below this, so a long hold can't skip the flip or the last call */
-  let batt = 100, draining = false, floor = V('lc.flipAt'), rate = () => V('lc.drain'), bars = 5;
+     floor: it never goes below this. long holds before the flip cost you calls after it */
+  let batt = 100, draining = false, floor = 22, rate = () => V('lc.drain'), bars = 5;
   io.say({ flash: 0, ch: '1', phone: '', lcdOff: false, lcdDark: false, clock: '', batt });
   const sending = () => mode === 'radio' || mode === 'check' || mode === 'page' || mode === 'call';
 
@@ -910,7 +914,7 @@ async function play(io, bank) {
   /* 0 someone is coming */
   const wind = A.wind(0); await io.card(V('lc.t.title'), '', 2600); wind.level(0.05 * V('lc.wind'), 2.5);
   io.say({ head: '', main: V('lc.t.coming'), sub: V('lc.t.comingSub'), force: true }); if (opt.guide === 'always') io.tell('someone is coming. do not leave.');
-  await io.wait(3200); A.learnNoise(2.2); io.log('room', 'noise ' + A.noise.toFixed(4)); await io.wait(2200);
+  await io.wait(2200); A.learnNoise(2.2); io.log('room', 'noise ' + A.noise.toFixed(4)); await io.wait(2200);
 
   /* 1 radio check: it shows how the button works, and it keeps your name for the very end */
   io.log('part', 'radio check'); mode = 'check';
@@ -930,12 +934,12 @@ async function play(io, bank) {
 
   /* 2 you wait in the dark. the battery starts to drain */
   io.log('part', 'waiting'); mode = 'radio'; draining = true; io.say({ head: '', main: '', sub: '', force: false, lampLabel: '' });
-  await io.wait(5000);
+  await io.wait(3000);
   if (opt.hope !== 'off') {                              // far away on the gravel, somebody? then nothing
     io.log('hope', 'steps far away, they stop');
     for (let i = 0; i < 5; i++) { A.step([lerp(9, 7, i / 4), 0, lerp(26, 22, i / 4)], { surface: 'gravel', gain: 0.35 + i * 0.05, wet: 0.7, space: 'hall' }); if (await io.wait(700) === 'skip') break; }
   }
-  io.say({ sub: V('lc.t.noone') }); await io.wait(3200); io.say({ sub: '' }); await io.wait(1500);
+  io.say({ sub: V('lc.t.noone') }); await io.wait(2400); io.say({ sub: '' }); await io.wait(600);
 
   /* 3 CH 1 and CH 2. holding = the radio sends a call tone, letting go = you stop calling. nobody answers */
   const radioCall = async (ch, key) => {
@@ -956,7 +960,7 @@ async function play(io, bank) {
       } else { io.log('no answer', sent + ' calls'); if (btn.down) await io.release(5000); }
       break;
     }
-    io.say({ main: '', sub: 'NO ANSWER' }); await io.wait(2400); io.say({ sub: '', head: '' }); mode = 'radio'; await io.wait(1200);
+    io.say({ main: '', sub: 'NO ANSWER' }); await io.wait(1600); io.say({ sub: '', head: '' }); mode = 'radio'; await io.wait(600);
   };
   /* your own phone. holding = it rings, letting go = you hang up */
   const phoneCall = async () => {
@@ -976,11 +980,20 @@ async function play(io, bank) {
       } else { A.sit(); await io.wait(1200); io.log('no answer', rang + ' rings'); if (btn.down) await io.release(5000); }
       break;
     }
-    io.say({ main: '', sub: 'NO ANSWER', phone: '' }); await io.wait(2400); io.say({ sub: '', head: '' }); mode = 'radio'; await io.wait(1200);
+    io.say({ main: '', sub: 'NO ANSWER', phone: '' }); await io.wait(1600); io.say({ sub: '', head: '' }); mode = 'radio'; await io.wait(600);
   };
   /* if the battery already hit the flip, the calls left are skipped: waiting and long holds cost you */
   const warn = async () => { io.say({ main: V('lc.t.leave'), sub: V('lc.t.leaveSub'), tone: 'red' }); await io.wait(3800); io.say({ main: '', sub: '', tone: 'amber' }); await io.wait(600); };
+  /* the first crack, early: the radio opens by itself and gives back a scrap of you. too short to be sure */
+  const echo = async () => {
+    const src = bank.name || bank.breath; if (!src || src.empty) return;
+    const n = Math.min(src.data.length, Math.floor(sr() * 0.35)), scrap = { data: src.data.slice(0, n), empty: false };
+    io.log('echo', 'a scrap of their own voice'); rx = true; io.say({ head: 'RX', sub: V('lc.t.signal'), sig: 0.6, glitch: 0.2 }); A.squelch(true, { pos: RADIO, gain: 0.3 }); await io.wait(250);
+    const v = A.speak(A.join([A.flip(scrap), scrap], true), { pos: RADIO, disguise: 0.9, radio: 1, gain: 0.9 * V('lc.voice'), wet: 0.05 }); await io.wait(v.dur * 1000 + 200);
+    A.squelch(false, { pos: RADIO, gain: 0.25 }); rx = false; io.say({ head: '', sub: '', sig: 0.1, glitch: 0 }); await io.wait(1500);
+  };
   if (!flipDue()) await radioCall('1', 'lc.t.ch1');
+  await echo();
   if (!flipDue()) await radioCall('2', 'lc.t.ch2');
   if (!flipDue()) await warn();
   if (opt.phone !== 'off' && batt > V('lc.flipAt') + 10) await phoneCall();      // the phone is skipped if it would eat the last of the calls
@@ -1007,24 +1020,27 @@ async function play(io, bank) {
 
   /* 6 the flip: now someone is calling you. the voice is made from your own, and it gets clearer every time */
   io.log('part', 'flip'); io.log('battery at the flip', Math.round(batt) + '%');
-  batt = Math.min(batt, V('lc.flipAt')); floor = 20; rate = () => V('lc.flipDrain'); heart.level(0.24 * V('lc.heart')); heart.rate(96);
+  const calls = batt >= 34 ? [0, 1, 2] : batt >= 27 ? [0, 2] : [1];      // what's left decides how often they can reach you
+  io.log('calls left', String(calls.length)); batt = Math.min(batt, V('lc.flipAt')); floor = 16; rate = () => V('lc.flipDrain'); heart.level(0.24 * V('lc.heart')); heart.rate(96);
+  if (calls.length < 3) { io.say({ head: '', main: V('lc.t.low'), sub: '' }); A.blip(390, 0.1, 0.06); io.log('battery low', 'shown'); await io.wait(2000); io.say({ main: '' }); }      // losing a callback is said out loud
   const pool = [bank.name, bank.asked, ...bank.calls, bank.breath].filter(s => s && !s.empty), ask = bank.asked || pool.at(-1);
   const clearer = opt.caller !== 'broken';
   const broken = () => { const bits = [], want = rand(1.6, 2.2) * sr(); let n = 0;
-    while (n < want) { const s = pick(pool), len = Math.floor(sr() * rand(0.07, 0.26)), a = Math.floor(rand(0, Math.max(1, s.data.length - len))); let bit = { data: s.data.slice(a, a + len), empty: false }; if (Math.random() < 0.4) bit = A.flip(bit); bits.push(bit); n += bit.data.length;
-      if (Math.random() < 0.25) { const z = new Float32Array(Math.floor(sr() * rand(0.03, 0.12))); for (let i = 0; i < z.length; i++) z[i] = (Math.random() * 2 - 1) * 0.12; bits.push({ data: z, empty: false }); n += z.length; } }
+    while (n < want) { const s = pick(pool), len = Math.floor(sr() * rand(0.18, 0.42)), a = Math.floor(rand(0, Math.max(1, s.data.length - len))); let bit = { data: s.data.slice(a, a + len), empty: false }; if (Math.random() < 0.22) bit = A.flip(bit); bits.push(bit); n += bit.data.length;
+      if (Math.random() < 0.12) { const z = new Float32Array(Math.floor(sr() * rand(0.03, 0.12))); for (let i = 0; i < z.length; i++) z[i] = (Math.random() * 2 - 1) * 0.12; bits.push({ data: z, empty: false }); n += z.length; } }
     return A.join(bits, true); };
   const voice = async i => {
     let v;
     if (!pool.length) { const tn = A.tune(0.13 * V('lc.voice')), t0 = performance.now(); await io.until(() => { tn.at(rand(0, 1), 0.02); return performance.now() - t0 > 2400; }); tn.stop(0.05); return; }
     if (i === 0 || !clearer) v = A.speak(broken(), { pos: RADIO, disguise: clamp(V('lc.disguise'), 0, 1.3), radio: 1, gain: 1.4 * V('lc.voice'), wet: 0.05 });
+    else if (i === 2 && bank.reply) { io.log('gives back', 'their own answer'); v = A.speak(A.join([ask, bank.reply], false), { pos: RADIO, disguise: clamp(0.15 * V('lc.disguise'), 0, 1.3), radio: 0.65, gain: 1.35 * V('lc.voice'), wet: 0.05 }); }
     else v = A.speak(A.join([ask], false), { pos: RADIO, disguise: clamp((i === 1 ? 0.65 : 0.25) * V('lc.disguise'), 0, 1.3), radio: i === 1 ? 0.95 : 0.7, gain: 1.3 * V('lc.voice'), wet: 0.05 });
     io.say({ glitch: i === 0 ? 0.25 : 0.1 }); await io.wait(v.dur * 1000 + 250); io.say({ glitch: 0 });
   };
   mode = 'off';
-  for (let i = 0; i < 3; i++) {
-    if (i === 2 && batt <= 20.01) break;                       // too little left: straight to the last call
-    mode = 'off'; rx = true; io.say({ head: 'RX', sig: 0.75, main: i === 0 ? V('lc.t.calling') : '', sub: '' });
+  for (let n = 0; n < calls.length; n++) {
+    const i = calls[n];
+    mode = 'off'; rx = true; io.say({ head: 'RX', sig: 0.75, main: i === 0 ? V('lc.t.calling') : '', sub: V('lc.t.listen') });
     A.squelch(true, { pos: RADIO, gain: 0.3 }); const bed = A.radioBed(0); bed.level(0.06, 0.05);
     const ct = A.callTone({ pos: RADIO, bursts: 2, gain: 0.22 }); await io.wait(ct.dur * 1000 + 150); ct.stop();
     io.log('call back', String(i + 1)); await voice(i);
@@ -1033,8 +1049,11 @@ async function play(io, bank) {
     if (io.speaks || (opt.guide === 'always' && i === 0)) io.tell('someone is calling. hold the button to answer.');
     const r = btn.down ? true : await io.press(8000);
     if (r && r !== 'skip') {
-      io.say({ main: '', sub: '' }); await io.release(10000); io.log('answered', 'call ' + (i + 1));
-      await io.wait(700); io.say({ main: V('lc.t.cant'), sub: '' }); await io.wait(2200);
+      const had = bank.calls.length; io.say({ main: '', sub: '' }); await io.release(10000); io.log('answered', 'call ' + (i + 1));
+      if (bank.calls.length > had) bank.reply = bank.calls.at(-1);
+      await io.wait(700);
+      const after = ['lc.t.cant', 'lc.t.gone'][n];
+      if (n < calls.length - 1 && after) { io.say({ main: V(after), sub: '' }); await io.wait(2200); } else await io.wait(2800);      // after the last answer: nothing at all
     } else { io.log('did not answer', 'call ' + (i + 1)); await io.wait(600); }
     io.say({ main: '', sub: '' });
   }
@@ -1562,7 +1581,7 @@ function nextPerson() {
 }
 $('next').onclick = () => { if (last && !last.saved && !confirm('The log for ' + ($('person').value || 'this person') + ' is not downloaded yet. Clear it anyway?')) return; nextPerson(); };
 $('copy').onclick = async () => { const row = [$('testNo').value, $('person').value, last.piece.title, ...OBS.map(i => $(i).value)].join('\t'); try { await navigator.clipboard.writeText(row); $('afterMsg').textContent = 'copied'; } catch { $('afterMsg').textContent = row; } };
-$('dl').onclick = () => { const head = [['test', $('testNo').value], ['person', $('person').value], ['prototype', last.piece.title], ['date', last.when.toLocaleString()], ['result', last.res], ['version', '6.1'], ['most scared at', last.scary === null ? '' : last.scary.toFixed(1) + ' s (' + partAt(last.scary) + ')'], ...OBS.map(i => [$(i).parentElement.firstChild.textContent, $(i).value]), ...Object.entries(last.opt), ...tune.changed().map(([k, v]) => ['variable ' + k, v])].map(r => r.map(csv).join(',')).join('\n'); const body = last.events.map(e => [e.t.toFixed(2), e.type, e.detail].map(csv).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([head + '\n\nseconds,event,detail\n' + body], { type: 'text/csv' })); a.download = `${last.piece.id}_${$('person').value || 'person'}_${last.when.toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`; a.click(); last.saved = true; setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+$('dl').onclick = () => { const head = [['test', $('testNo').value], ['person', $('person').value], ['prototype', last.piece.title], ['date', last.when.toLocaleString()], ['result', last.res], ['version', '6.5'], ['most scared at', last.scary === null ? '' : last.scary.toFixed(1) + ' s (' + partAt(last.scary) + ')'], ...OBS.map(i => [$(i).parentElement.firstChild.textContent, $(i).value]), ...Object.entries(last.opt), ...tune.changed().map(([k, v]) => ['variable ' + k, v])].map(r => r.map(csv).join(',')).join('\n'); const body = last.events.map(e => [e.t.toFixed(2), e.type, e.detail].map(csv).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([head + '\n\nseconds,event,detail\n' + body], { type: 'text/csv' })); a.download = `${last.piece.id}_${$('person').value || 'person'}_${last.when.toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`; a.click(); last.saved = true; setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 window.PROTO.app = { btn, sound, get screen() { return screen; }, get last() { return last; }, ready };
 draw();
 })();
