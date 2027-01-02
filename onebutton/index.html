@@ -65,7 +65,7 @@ button:hover { background:#f1f1f1 }
 <body>
 <template id="page-test">
 <main id="setup">
-  <div><h1>test setup <small style="font:400 15px 'Courier New',monospace;transform:none;display:inline-block">v8.1</small></h1><p>for me. whoever is testing only gets the screen, the headphones and the button.</p></div>
+  <div><h1>test setup <small style="font:400 15px 'Courier New',monospace;transform:none;display:inline-block">v8.2</small></h1><p>for me. whoever is testing only gets the screen, the headphones and the button.</p></div>
   <section id="fileWarn" hidden><h2 class="bad">wrong way to open this</h2><p>The mic won't work like this. Close it and open <kbd>start.command</kbd>.</p></section>
   <section><h2>which one</h2><div class="pieces" id="pieces"></div></section>
   <section><h2>button</h2><div class="row"><span>now: <b id="btnName"></b></span><button id="learn">change</button><span id="btnTry" class="ok"></span></div><p>Click change and press the arcade button once. Press it again to check it says down / up. Mouse click on the screen works too if the button dies.</p></section>
@@ -419,7 +419,15 @@ class Sound {
   setMono(on) { if (!this.out) return; this.out.channelCountMode = on ? 'explicit' : 'max'; this.out.channelCount = on ? 1 : 2; }
   /* one spoken part: cut away the silence around it and bring it to one loudness */
   trim(d, limit = this.voiceLimit) {
-    const { e, h } = this._envl(d), n = e.length; if (n < 4) return { data: new Float32Array(0), empty: true };
+    /* the mic sits in the same box as the button, so every hold starts and ends with a click. a burst that dies out at once, before the first word or after the last one, is a click and not a voice */
+    let { e, h } = this._envl(d); const n = e.length, none = { data: new Float32Array(0), empty: true }; if (n < 4) return none;
+    const loud = []; for (let i = 0; i < n; i++) if (e[i] >= limit * 0.75) { const q = loud.at(-1); if (q && i - q[1] <= 10) q[1] = i; else loud.push([i, i]); }
+    const word = ([a, b]) => { const f = e.slice(a, b + 1), top = Math.max(...f), over = x => f.filter(v => v >= Math.max(limit * 0.75, x)).length; return over(0) >= 20 || (f.length >= 10 && over(top * 0.12) >= 8); };
+    const first = loud.findIndex(word), final = loud.findLastIndex(word); if (first < 0) return none;
+    d = d.slice(); loud.forEach(([a, b], i) => { if (i < first || i > final) d.fill(0, a * h, (b + 1) * h); });
+    /* a click right against the words: near the press and the release nothing may be louder than the rest of the hold */
+    const edge = Math.floor(this.ctx.sampleRate * 0.15); if (d.length > edge * 3) { let top = 0; for (let i = edge; i < d.length - edge; i++) top = Math.max(top, Math.abs(d[i])); for (let i = 0; i < edge; i++) for (const k of [i, d.length - 1 - i]) d[k] = Math.max(-top, Math.min(top, d[k])); }
+    e = this._envl(d).e;
     let peak = 0; for (const v of e) peak = Math.max(peak, v); const thr = Math.max(limit * 0.6, peak * 0.07); let a = 0, b = n; while (a < b && e[a] < thr) a++; while (b > a && e[b - 1] < thr) b--;
     const empty = peak < limit || b - a < 8; if (empty) return { data: new Float32Array(0), empty: true };
     a = Math.max(0, a - 4); b = Math.min(n, b + 9); const seg = this.raw(d.slice(a * h, b * h), 0.13, 14); return { data: seg.data, empty: false, at: [a * h, b * h] };
@@ -875,7 +883,7 @@ PROTO.myVoice = {"asked": "UklGRmTNAQBXQVZFZm10IBAAAAABAAEAgLsAAAB3AQACABAAZGF0Y
 
 </script>
 <script>/* last-channel.js */
-/* LAST CHANNEL, version 8.1: someone should come. nobody does. your battery is the only clock.
+/* LAST CHANNEL, version 8.2: someone should come. nobody does. your battery is the only clock.
    no named job or place. you call CH 1, then ask "is anyone there?" on CH 2, and nobody answers. holding and the static drain the battery.
    at 2 bars of 5 the channel flips: now someone is calling you. it is the person who played before you, asking what you just asked.
    (the first time, and after every refresh, it is my voice.) you answer, they can't hear you, and their voice gets clearer.
